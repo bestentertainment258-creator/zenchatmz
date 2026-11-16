@@ -10,33 +10,143 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as EmailConfirmadoRouteImport } from './routes/email-confirmado'
+import { Route as RecuperarRouteImport } from './routes/recuperar'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/_app/route'
+import { Route as AuthenticatedPerfilInicialRouteImport } from './routes/_authenticated/perfil-inicial'
+import { Route as AuthenticatedAppConversasRouteImport } from './routes/_authenticated/_app/conversas'
+import { Route as AuthenticatedAppNovaConversaRouteImport } from './routes/_authenticated/_app/nova-conversa'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmailConfirmadoRoute = EmailConfirmadoRouteImport.update({
+  id: '/email-confirmado',
+  path: '/email-confirmado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarRoute = RecuperarRouteImport.update({
+  id: '/recuperar',
+  path: '/recuperar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPerfilInicialRoute =
+  AuthenticatedPerfilInicialRouteImport.update({
+    id: '/perfil-inicial',
+    path: '/perfil-inicial',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAppConversasRoute =
+  AuthenticatedAppConversasRouteImport.update({
+    id: '/conversas',
+    path: '/conversas',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppNovaConversaRoute =
+  AuthenticatedAppNovaConversaRouteImport.update({
+    id: '/nova-conversa',
+    path: '/nova-conversa',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/email-confirmado': typeof EmailConfirmadoRoute
+  '/recuperar': typeof RecuperarRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
+  '/conversas': typeof AuthenticatedAppConversasRoute
+  '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/email-confirmado': typeof EmailConfirmadoRoute
+  '/recuperar': typeof RecuperarRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
+  '/conversas': typeof AuthenticatedAppConversasRoute
+  '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/email-confirmado': typeof EmailConfirmadoRoute
+  '/recuperar': typeof RecuperarRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
+  '/_authenticated/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
+  '/_authenticated/_app/conversas': typeof AuthenticatedAppConversasRoute
+  '/_authenticated/_app/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/email-confirmado'
+    | '/recuperar'
+    | '/reset-password'
+    | '/perfil-inicial'
+    | '/conversas'
+    | '/nova-conversa'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/email-confirmado'
+    | '/recuperar'
+    | '/reset-password'
+    | '/perfil-inicial'
+    | '/conversas'
+    | '/nova-conversa'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/email-confirmado'
+    | '/recuperar'
+    | '/reset-password'
+    | '/_authenticated/_app'
+    | '/_authenticated/perfil-inicial'
+    | '/_authenticated/_app/conversas'
+    | '/_authenticated/_app/nova-conversa'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  EmailConfirmadoRoute: typeof EmailConfirmadoRoute
+  RecuperarRoute: typeof RecuperarRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +158,107 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/email-confirmado': {
+      id: '/email-confirmado'
+      path: '/email-confirmado'
+      fullPath: '/email-confirmado'
+      preLoaderRoute: typeof EmailConfirmadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar': {
+      id: '/recuperar'
+      path: '/recuperar'
+      fullPath: '/recuperar'
+      preLoaderRoute: typeof RecuperarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_app': {
+      id: '/_authenticated/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedAppRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/perfil-inicial': {
+      id: '/_authenticated/perfil-inicial'
+      path: '/perfil-inicial'
+      fullPath: '/perfil-inicial'
+      preLoaderRoute: typeof AuthenticatedPerfilInicialRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_app/conversas': {
+      id: '/_authenticated/_app/conversas'
+      path: '/conversas'
+      fullPath: '/conversas'
+      preLoaderRoute: typeof AuthenticatedAppConversasRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/nova-conversa': {
+      id: '/_authenticated/_app/nova-conversa'
+      path: '/nova-conversa'
+      fullPath: '/nova-conversa'
+      preLoaderRoute: typeof AuthenticatedAppNovaConversaRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
   }
 }
 
+interface AuthenticatedAppRouteRouteChildren {
+  AuthenticatedAppConversasRoute: typeof AuthenticatedAppConversasRoute
+  AuthenticatedAppNovaConversaRoute: typeof AuthenticatedAppNovaConversaRoute
+}
+
+const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
+  AuthenticatedAppConversasRoute: AuthenticatedAppConversasRoute,
+  AuthenticatedAppNovaConversaRoute: AuthenticatedAppNovaConversaRoute,
+}
+
+const AuthenticatedAppRouteRouteWithChildren =
+  AuthenticatedAppRouteRoute._addFileChildren(
+    AuthenticatedAppRouteRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren
+  AuthenticatedPerfilInicialRoute: typeof AuthenticatedPerfilInicialRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAppRouteRoute: AuthenticatedAppRouteRouteWithChildren,
+  AuthenticatedPerfilInicialRoute: AuthenticatedPerfilInicialRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  EmailConfirmadoRoute: EmailConfirmadoRoute,
+  RecuperarRoute: RecuperarRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

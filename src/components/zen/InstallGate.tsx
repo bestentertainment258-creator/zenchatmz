@@ -1,0 +1,229 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { Download, Share, PlusSquare, CheckCircle2, MoreVertical, Smartphone, Monitor } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ZenMark } from "./Logo";
+import {
+  INSTALL_EXEMPT_PATHS,
+  clearDeferredPrompt,
+  detectInstalledRelatedApp,
+  detectPlatform,
+  getDeferredPrompt,
+  isDevPreview,
+  isIosSafari,
+  isStandalone,
+  onInstallStateChange,
+  wasInstalledFromThisBrowser,
+  type Platform,
+} from "@/lib/install";
+
+type GateState = "checking" | "open" | "install";
+
+/** Blocks the whole app until ZenChat runs as an installed app. No skip option by design. */
+export function InstallGate({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const [state, setState] = useState<GateState>("checking");
+
+  useEffect(() => {
+    const evaluate = () => setState(isStandalone() || isDevPreview() ? "open" : "install");
+    evaluate();
+    const mq = window.matchMedia("(display-mode: standalone)");
+    mq.addEventListener("change", evaluate);
+    return () => mq.removeEventListener("change", evaluate);
+  }, []);
+
+  if (INSTALL_EXEMPT_PATHS.some((p) => location.pathname.startsWith(p))) return <>{children}</>;
+  if (state === "checking") return <Splash />;
+  if (state === "install") return <InstallScreen />;
+  return <>{children}</>;
+}
+
+export function Splash() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-gradient-night text-navy-foreground">
+      <ZenMark className="h-20 w-20 animate-float" />
+    </div>
+  );
+}
+
+function InstallScreen() {
+  const [platform, setPlatform] = useState<Platform>("other");
+  const [canPrompt, setCanPrompt] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setPlatform(detectPlatform());
+    const sync = () => {
+      setCanPrompt(!!getDeferredPrompt());
+      setInstalled(wasInstalledFromThisBrowser());
+    };
+    sync();
+    detectInstalledRelatedApp().then((yes) => yes && setInstalled(true));
+    return onInstallStateChange(sync);
+  }, []);
+
+  const install = async () => {
+    const prompt = getDeferredPrompt();
+    if (!prompt) return;
+    setBusy(true);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      clearDeferredPrompt();
+      setCanPrompt(false);
+      if (choice.outcome === "accepted") setInstalled(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="min-h-dvh bg-gradient-night px-6 pb-10 pt-safe text-navy-foreground">
+      <div className="mx-auto flex max-w-md flex-col items-center pt-14 text-center animate-rise">
+        <ZenMark className="h-28 w-28 animate-float drop-shadow-2xl" />
+        <h1 className="mt-6 text-5xl font-bold">ZenChat</h1>
+        <p className="mt-2 text-lg opacity-80">Mais do que mensagens…</p>
+
+        {installed ? (
+          <InstalledNotice platform={platform} />
+        ) : (
+          <>
+            <p className="mt-10 text-base font-medium">Instale o ZenChat para continuar</p>
+            <p className="mt-1 text-sm opacity-70">
+              O ZenChat funciona como aplicação instalada no seu dispositivo.
+            </p>
+            <div className="mt-8 w-full">
+              {platform === "ios" && <IosSteps />}
+              {platform === "android" && <AndroidSteps canPrompt={canPrompt} busy={busy} onInstall={install} />}
+              {(platform === "desktop" || platform === "other") && (
+                <DesktopSteps canPrompt={canPrompt} busy={busy} onInstall={install} />
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InstalledNotice({ platform }: { platform: Platform }) {
+  return (
+    <div className="mt-10 w-full rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-6 text-left">
+      <div className="flex items-center gap-3">
+        <CheckCircle2 className="h-7 w-7 text-online" />
+        <p className="font-semibold">O ZenChat foi instalado</p>
+      </div>
+      <p className="mt-3 text-sm opacity-80">
+        {platform === "desktop"
+          ? "Abra o ZenChat a partir da janela da aplicação ou do menu de aplicações do seu computador."
+          : "Feche o navegador e abra o ZenChat a partir do ícone no ecrã inicial do seu telemóvel."}
+      </p>
+    </div>
+  );
+}
+
+function Step({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 text-left">
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-brand text-sm font-bold text-primary-foreground">
+        {n}
+      </span>
+      <span className="text-sm leading-relaxed opacity-90">{children}</span>
+    </li>
+  );
+}
+
+function IosSteps() {
+  const safari = isIosSafari();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-4">
+      <Button variant="brand" size="xl" className="w-full" onClick={() => setOpen(true)}>
+        <PlusSquare className="!size-5" /> Adicionar à Tela de Início
+      </Button>
+      <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
+          {!safari && (
+            <p className="mb-4 rounded-xl bg-destructive/20 p-3 text-left text-sm">
+              No iPhone, a instalação só é possível no Safari. Abra este endereço no Safari para continuar.
+            </p>
+          )}
+          <p className="mb-4 text-left text-sm font-semibold">Siga estes passos no Safari:</p>
+          <ol className="space-y-4">
+            <Step n={1}>
+              Toque no botão de partilha <Share className="mx-1 inline h-4 w-4 align-[-2px]" /> na barra do Safari.
+            </Step>
+            <Step n={2}>
+              Deslize e selecione <strong>“Adicionar à Tela de Início”</strong>{" "}
+              <PlusSquare className="mx-1 inline h-4 w-4 align-[-2px]" />.
+            </Step>
+            <Step n={3}>
+              Toque em <strong>“Adicionar”</strong> e abra o ZenChat a partir do novo ícone.
+            </Step>
+          </ol>
+          <div className={open ? "mt-5 flex justify-center animate-bounce" : "mt-5 flex justify-center"}>
+            <Share className="h-7 w-7 text-brand-to" />
+          </div>
+      </div>
+    </div>
+  );
+}
+
+function AndroidSteps({ canPrompt, busy, onInstall }: { canPrompt: boolean; busy: boolean; onInstall: () => void }) {
+  return (
+    <div className="space-y-4">
+      <Button variant="brand" size="xl" className="w-full flex-col !gap-0 py-2" disabled={!canPrompt || busy} onClick={onInstall}>
+        <span className="flex items-center gap-2">
+          <Download className="!size-5" /> Baixar e instalar ZenChat
+        </span>
+        <span className="text-xs font-normal opacity-80">(Android)</span>
+      </Button>
+      {!canPrompt && (
+        <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
+          <p className="mb-4 flex items-center gap-2 text-left text-sm font-semibold">
+            <Smartphone className="h-4 w-4" /> Ou siga as instruções:
+          </p>
+          <ol className="space-y-4">
+            <Step n={1}>
+              Abra o menu do navegador <MoreVertical className="mx-1 inline h-4 w-4 align-[-2px]" /> (Chrome
+              recomendado).
+            </Step>
+            <Step n={2}>
+              Toque em <strong>“Instalar aplicação”</strong> ou <strong>“Adicionar ao ecrã inicial”</strong>.
+            </Step>
+            <Step n={3}>Confirme e abra o ZenChat a partir do ícone criado.</Step>
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DesktopSteps({ canPrompt, busy, onInstall }: { canPrompt: boolean; busy: boolean; onInstall: () => void }) {
+  return (
+    <div className="space-y-4">
+      <Button variant="brand" size="xl" className="w-full" disabled={!canPrompt || busy} onClick={onInstall}>
+        <Download className="!size-5" /> Instalar ZenChat
+      </Button>
+      {!canPrompt && (
+        <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
+          <p className="mb-4 flex items-center gap-2 text-left text-sm font-semibold">
+            <Monitor className="h-4 w-4" /> Instalar neste computador:
+          </p>
+          <ol className="space-y-4">
+            <Step n={1}>
+              <strong>Chrome ou Edge:</strong> clique no ícone de instalação na barra de endereço, ou no menu
+              → “Instalar ZenChat”.
+            </Step>
+            <Step n={2}>
+              <strong>Safari (Mac):</strong> menu Ficheiro → “Adicionar ao Dock”.
+            </Step>
+            <Step n={3}>
+              Outros navegadores podem não permitir instalação — use Chrome, Edge ou Safari.
+            </Step>
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}

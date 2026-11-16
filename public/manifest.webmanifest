@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "ZenChat",
+  "short_name": "ZenChat",
+  "description": "ZenChat — Mais do que mensagens…",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090D27",
+  "theme_color": "#090D27",
+  "lang": "pt",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "related_applications": [{ "platform": "webapp", "url": "/manifest.webmanifest" }]
+}

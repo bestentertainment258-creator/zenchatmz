@@ -1,0 +1,114 @@
+/** Install-gate helpers. ZenChat must run as an installed app (PWA) before anything else. */
+
+export type Platform = "android" | "ios" | "desktop" | "other";
+
+export function detectPlatform(): Platform {
+  if (typeof navigator === "undefined") return "other";
+  const ua = navigator.userAgent || "";
+  const isIpadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  if (/iphone|ipad|ipod/i.test(ua) || isIpadOS) return "ios";
+  if (/android/i.test(ua)) return "android";
+  if (/windows|macintosh|linux|cros/i.test(ua)) return "desktop";
+  return "other";
+}
+
+export function isIosSafari(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return detectPlatform() === "ios" && /safari/i.test(ua) && !/crios|fxios|edgios|opios|gsa\//i.test(ua);
+}
+
+/** True when the page is running as an installed app (home screen / app window). */
+export function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return (
+    nav.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    window.matchMedia("(display-mode: window-controls-overlay)").matches
+  );
+}
+
+/**
+ * Lovable editor preview and local development run inside an iframe or on preview hosts,
+ * where installing is impossible. The gate is skipped only there; the published app always gates.
+ */
+export function isDevPreview(): boolean {
+  if (typeof window === "undefined") return false;
+  let inIframe = false;
+  try {
+    inIframe = window.self !== window.top;
+  } catch {
+    inIframe = true;
+  }
+  const host = window.location.hostname.toLowerCase();
+  const firstLabel = host.split(".")[0] ?? "";
+  const previewLabel = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(firstLabel);
+  const previewDomain = /\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(host) && previewLabel;
+  const lovableProject = host === "lovableproject.com" || host.endsWith(".lovableproject.com") || host.endsWith(".lovableproject-dev.com");
+  const devHost = /-dev\.lovable\.app$/.test(host) && host.startsWith("project--");
+  const local = host === "localhost" || host === "127.0.0.1";
+  return inIframe || previewDomain || lovableProject || devHost || local;
+}
+
+/** Paths reachable from email links outside the installed app (iOS opens those in Safari). */
+export const INSTALL_EXEMPT_PATHS = ["/reset-password", "/email-confirmado"];
+
+// ---- beforeinstallprompt capture (Android / Chromium) ----
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+const INSTALLED_KEY = "zen_installed_at";
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e as BeforeInstallPromptEvent;
+    listeners.forEach((l) => l());
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    try {
+      localStorage.setItem(INSTALLED_KEY, new Date().toISOString());
+    } catch {
+      /* ignore */
+    }
+    listeners.forEach((l) => l());
+  });
+}
+
+export function getDeferredPrompt() {
+  return deferredPrompt;
+}
+export function clearDeferredPrompt() {
+  deferredPrompt = null;
+}
+export function onInstallStateChange(cb: () => void) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+export function wasInstalledFromThisBrowser(): boolean {
+  try {
+    return !!localStorage.getItem(INSTALLED_KEY);
+  } catch {
+    return false;
+  }
+}
+
+/** Chromium can report whether this PWA is already installed (needs related_applications in the manifest). */
+export async function detectInstalledRelatedApp(): Promise<boolean> {
+  const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+  if (!nav.getInstalledRelatedApps) return false;
+  try {
+    const apps = await nav.getInstalledRelatedApps();
+    return apps.length > 0;
+  } catch {
+    return false;
+  }
+}
