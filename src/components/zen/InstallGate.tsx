@@ -142,8 +142,7 @@ function IosSteps() {
       <Button variant="brand" size="xl" className="w-full" onClick={() => setOpen(true)}>
         <PlusSquare className="!size-5" /> Adicionar à Tela de Início
       </Button>
-      {(open || true) && (
-        <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
+      <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
           {!safari && (
             <p className="mb-4 rounded-xl bg-destructive/20 p-3 text-left text-sm">
               No iPhone, a instalação só é possível no Safari. Abra este endereço no Safari para continuar.
@@ -165,8 +164,7 @@ function IosSteps() {
           <div className={open ? "mt-5 flex justify-center animate-bounce" : "mt-5 flex justify-center"}>
             <Share className="h-7 w-7 text-brand-to" />
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
