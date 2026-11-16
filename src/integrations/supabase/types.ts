@@ -542,6 +542,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_profile: {
+        Args: {
+          p_age: number
+          p_avatar_path: string
+          p_city: string
+          p_full_name: string
+          p_phone: string
+        }
+        Returns: undefined
+      }
       dm_partner: { Args: { conv: string; uid: string }; Returns: string }
       email_confirmed: { Args: never; Returns: boolean }
       get_or_create_dm: { Args: { other: string }; Returns: string }
