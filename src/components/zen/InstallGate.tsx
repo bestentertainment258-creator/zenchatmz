@@ -60,7 +60,10 @@ function InstallScreen() {
     };
     sync();
     detectInstalledRelatedApp().then((yes) => yes && setInstalled(true));
-    return onInstallStateChange(sync);
+    const off = onInstallStateChange(sync);
+    return () => {
+      off();
+    };
   }, []);
 
   const install = async () => {
