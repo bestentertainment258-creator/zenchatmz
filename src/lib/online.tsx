@@ -29,5 +29,6 @@ export function OnlineProvider({ userId, visible, children }: { userId: string; 
 }
 
 export function useIsOnline(id: string | null | undefined) {
-  return !!id && useContext(OnlineCtx).has(id);
+  const set = useContext(OnlineCtx);
+  return !!id && set.has(id);
 }
