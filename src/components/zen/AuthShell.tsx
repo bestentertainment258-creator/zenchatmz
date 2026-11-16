@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ZenMark } from "./Logo";
 
-export function AuthShell({ title, children }: { title?: string; children: ReactNode }) {
+export function AuthShell({ title, children }: { title?: string | undefined; children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-gradient-night px-6 pb-10 pt-safe text-navy-foreground">
       <div className="mx-auto max-w-sm pt-12 animate-rise">

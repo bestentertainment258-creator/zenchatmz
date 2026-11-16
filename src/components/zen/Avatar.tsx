@@ -7,10 +7,10 @@ export function ZenAvatar({
   className,
   online,
 }: {
-  path?: string | null;
-  name?: string | null;
-  className?: string;
-  online?: boolean;
+  path?: string | null | undefined;
+  name?: string | null | undefined;
+  className?: string | undefined;
+  online?: boolean | undefined;
 }) {
   const url = useFileUrl("avatars", path);
   return (

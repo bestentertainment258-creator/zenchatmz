@@ -38,4 +38,4 @@ export function applyTheme(prefs: ThemePrefs) {
 }
 
 /** Inline script run before paint to avoid a theme flash. */
-export const THEME_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem('${KEY}')||'{}');var t=p.theme||'roxo';document.documentElement.dataset.theme=t==='escuro'?'roxo':t;if(p.dark||t==='escuro')document.documentElement.classList.add('dark')}catch(e){}`;
+export const THEME_BOOT_SCRIPT = `try{var p=JSON.parse(localStorage.getItem('${KEY}')||'{}');var t=p['theme']||'roxo';document.documentElement.dataset.theme=t==='escuro'?'roxo':t;if(p.dark||t==='escuro')document.documentElement.classList.add('dark')}catch(e){}`;

@@ -19,15 +19,15 @@ export function AvatarPicker({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const pick = async (file: File | undefined) => {
+  const pick = async (file: File | undefined): Promise<void> => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return toast.error("Escolha uma imagem.");
-    if (file.size > 5 * 1024 * 1024) return toast.error("A fotografia deve ter no máximo 5 MB.");
+    if (!file.type.startsWith("image/")) { toast.error("Escolha uma imagem."); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("A fotografia deve ter no máximo 5 MB."); return; }
     setBusy(true);
     const newPath = `${userId}/${Date.now()}.${fileExt(file.name)}`;
     const { error } = await supabase.storage.from("avatars").upload(newPath, file, { contentType: file.type, upsert: false });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     onChange(newPath);
   };
   return (

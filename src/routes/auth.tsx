@@ -13,7 +13,7 @@ type Mode = "entrar" | "registo";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { modo?: Mode } =>
-    s.modo === "registo" ? { modo: "registo" } : {},
+    s["modo"] === "registo" ? { modo: "registo" } : {},
   head: () => ({
     meta: [
       { title: "Entrar — ZenChat" },
