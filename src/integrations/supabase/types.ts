@@ -558,6 +558,23 @@ export type Database = {
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       is_member: { Args: { conv: string; uid: string }; Returns: boolean }
       mark_delivered: { Args: never; Returns: undefined }
+      my_conversations: {
+        Args: never
+        Returns: {
+          archived: boolean
+          conversation_id: string
+          is_group: boolean
+          last_body: string
+          last_deleted: boolean
+          last_kind: string
+          last_message_at: string
+          last_sender_id: string
+          muted: boolean
+          other_user_id: string
+          title: string
+          unread_count: number
+        }[]
+      }
       record_moment_view: { Args: { p_moment: string }; Returns: undefined }
       touch_last_seen: { Args: never; Returns: undefined }
     }
