@@ -22,6 +22,13 @@
       "when": 1794862932400,
       "tag": "0002_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794892004868,
+      "tag": "0003_chat_read_state_and_blocked_list",
+      "breakpoints": true
     }
   ]
 }
