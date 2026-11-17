@@ -27,7 +27,10 @@ export function MomentComposer({ myId, initialMode, onClose }: { myId: string; i
   }, [initialMode]);
 
   useEffect(() => {
-    if (!file) return setPreview(null);
+    if (!file) {
+      setPreview(null);
+      return undefined;
+    }
     const u = URL.createObjectURL(file);
     setPreview(u);
     return () => URL.revokeObjectURL(u);
