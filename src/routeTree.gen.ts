@@ -19,6 +19,7 @@ import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPerfilInicialRouteImport } from './routes/_authenticated/perfil-inicial'
 import { Route as AuthenticatedAppConversasRouteImport } from './routes/_authenticated/_app/conversas'
 import { Route as AuthenticatedAppNovaConversaRouteImport } from './routes/_authenticated/_app/nova-conversa'
+import { Route as AuthenticatedAppConversaIdRouteImport } from './routes/_authenticated/_app/conversa.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -71,6 +72,12 @@ const AuthenticatedAppNovaConversaRoute =
     path: '/nova-conversa',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppConversaIdRoute =
+  AuthenticatedAppConversaIdRouteImport.update({
+    id: '/conversa/$id',
+    path: '/conversa/$id',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
   '/conversas': typeof AuthenticatedAppConversasRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
+  '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -91,6 +99,7 @@ export interface FileRoutesByTo {
   '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
   '/conversas': typeof AuthenticatedAppConversasRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
+  '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,6 +113,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
   '/_authenticated/_app/conversas': typeof AuthenticatedAppConversasRoute
   '/_authenticated/_app/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
+  '/_authenticated/_app/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/perfil-inicial'
     | '/conversas'
     | '/nova-conversa'
+    | '/conversa/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/perfil-inicial'
     | '/conversas'
     | '/nova-conversa'
+    | '/conversa/$id'
   id:
     | '__root__'
     | '/'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil-inicial'
     | '/_authenticated/_app/conversas'
     | '/_authenticated/_app/nova-conversa'
+    | '/_authenticated/_app/conversa/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,17 +234,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppNovaConversaRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/conversa/$id': {
+      id: '/_authenticated/_app/conversa/$id'
+      path: '/conversa/$id'
+      fullPath: '/conversa/$id'
+      preLoaderRoute: typeof AuthenticatedAppConversaIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
   }
 }
 
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppConversasRoute: typeof AuthenticatedAppConversasRoute
   AuthenticatedAppNovaConversaRoute: typeof AuthenticatedAppNovaConversaRoute
+  AuthenticatedAppConversaIdRoute: typeof AuthenticatedAppConversaIdRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppConversasRoute: AuthenticatedAppConversasRoute,
   AuthenticatedAppNovaConversaRoute: AuthenticatedAppNovaConversaRoute,
+  AuthenticatedAppConversaIdRoute: AuthenticatedAppConversaIdRoute,
 }
 
 const AuthenticatedAppRouteRouteWithChildren =
