@@ -552,12 +552,29 @@ export type Database = {
         }
         Returns: undefined
       }
+      conversation_peers: {
+        Args: { conv: string }
+        Returns: {
+          last_delivered_at: string
+          last_read_at: string
+          user_id: string
+        }[]
+      }
       dm_partner: { Args: { conv: string; uid: string }; Returns: string }
       email_confirmed: { Args: never; Returns: boolean }
       get_or_create_dm: { Args: { other: string }; Returns: string }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       is_member: { Args: { conv: string; uid: string }; Returns: boolean }
       mark_delivered: { Args: never; Returns: undefined }
+      my_blocked_users: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          blocked_at: string
+          full_name: string
+          id: string
+        }[]
+      }
       my_conversations: {
         Args: never
         Returns: {
