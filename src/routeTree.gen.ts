@@ -17,7 +17,9 @@ import { Route as RecuperarRouteImport } from './routes/recuperar'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/_app/route'
 import { Route as AuthenticatedPerfilInicialRouteImport } from './routes/_authenticated/perfil-inicial'
+import { Route as AuthenticatedAppChamadasRouteImport } from './routes/_authenticated/_app/chamadas'
 import { Route as AuthenticatedAppConversasRouteImport } from './routes/_authenticated/_app/conversas'
+import { Route as AuthenticatedAppMomentosRouteImport } from './routes/_authenticated/_app/momentos'
 import { Route as AuthenticatedAppNovaConversaRouteImport } from './routes/_authenticated/_app/nova-conversa'
 import { Route as AuthenticatedAppConversaIdRouteImport } from './routes/_authenticated/_app/conversa.$id'
 
@@ -60,10 +62,22 @@ const AuthenticatedPerfilInicialRoute =
     path: '/perfil-inicial',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAppChamadasRoute =
+  AuthenticatedAppChamadasRouteImport.update({
+    id: '/chamadas',
+    path: '/chamadas',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppConversasRoute =
   AuthenticatedAppConversasRouteImport.update({
     id: '/conversas',
     path: '/conversas',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppMomentosRoute =
+  AuthenticatedAppMomentosRouteImport.update({
+    id: '/momentos',
+    path: '/momentos',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppNovaConversaRoute =
@@ -86,7 +100,9 @@ export interface FileRoutesByFullPath {
   '/recuperar': typeof RecuperarRoute
   '/reset-password': typeof ResetPasswordRoute
   '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
+  '/chamadas': typeof AuthenticatedAppChamadasRoute
   '/conversas': typeof AuthenticatedAppConversasRoute
+  '/momentos': typeof AuthenticatedAppMomentosRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
   '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
@@ -97,7 +113,9 @@ export interface FileRoutesByTo {
   '/recuperar': typeof RecuperarRoute
   '/reset-password': typeof ResetPasswordRoute
   '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
+  '/chamadas': typeof AuthenticatedAppChamadasRoute
   '/conversas': typeof AuthenticatedAppConversasRoute
+  '/momentos': typeof AuthenticatedAppMomentosRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
   '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
@@ -111,7 +129,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
+  '/_authenticated/_app/chamadas': typeof AuthenticatedAppChamadasRoute
   '/_authenticated/_app/conversas': typeof AuthenticatedAppConversasRoute
+  '/_authenticated/_app/momentos': typeof AuthenticatedAppMomentosRoute
   '/_authenticated/_app/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
   '/_authenticated/_app/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
@@ -124,7 +144,9 @@ export interface FileRouteTypes {
     | '/recuperar'
     | '/reset-password'
     | '/perfil-inicial'
+    | '/chamadas'
     | '/conversas'
+    | '/momentos'
     | '/nova-conversa'
     | '/conversa/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -135,7 +157,9 @@ export interface FileRouteTypes {
     | '/recuperar'
     | '/reset-password'
     | '/perfil-inicial'
+    | '/chamadas'
     | '/conversas'
+    | '/momentos'
     | '/nova-conversa'
     | '/conversa/$id'
   id:
@@ -148,7 +172,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/_app'
     | '/_authenticated/perfil-inicial'
+    | '/_authenticated/_app/chamadas'
     | '/_authenticated/_app/conversas'
+    | '/_authenticated/_app/momentos'
     | '/_authenticated/_app/nova-conversa'
     | '/_authenticated/_app/conversa/$id'
   fileRoutesById: FileRoutesById
@@ -220,11 +246,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerfilInicialRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/_app/chamadas': {
+      id: '/_authenticated/_app/chamadas'
+      path: '/chamadas'
+      fullPath: '/chamadas'
+      preLoaderRoute: typeof AuthenticatedAppChamadasRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/conversas': {
       id: '/_authenticated/_app/conversas'
       path: '/conversas'
       fullPath: '/conversas'
       preLoaderRoute: typeof AuthenticatedAppConversasRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/momentos': {
+      id: '/_authenticated/_app/momentos'
+      path: '/momentos'
+      fullPath: '/momentos'
+      preLoaderRoute: typeof AuthenticatedAppMomentosRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/nova-conversa': {
@@ -245,13 +285,17 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAppRouteRouteChildren {
+  AuthenticatedAppChamadasRoute: typeof AuthenticatedAppChamadasRoute
   AuthenticatedAppConversasRoute: typeof AuthenticatedAppConversasRoute
+  AuthenticatedAppMomentosRoute: typeof AuthenticatedAppMomentosRoute
   AuthenticatedAppNovaConversaRoute: typeof AuthenticatedAppNovaConversaRoute
   AuthenticatedAppConversaIdRoute: typeof AuthenticatedAppConversaIdRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
+  AuthenticatedAppChamadasRoute: AuthenticatedAppChamadasRoute,
   AuthenticatedAppConversasRoute: AuthenticatedAppConversasRoute,
+  AuthenticatedAppMomentosRoute: AuthenticatedAppMomentosRoute,
   AuthenticatedAppNovaConversaRoute: AuthenticatedAppNovaConversaRoute,
   AuthenticatedAppConversaIdRoute: AuthenticatedAppConversaIdRoute,
 }
