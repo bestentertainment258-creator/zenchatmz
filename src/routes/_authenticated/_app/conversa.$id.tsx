@@ -194,7 +194,10 @@ function ChatPage() {
 
   const setMembership = async (patch: { muted?: boolean; archived?: boolean }, okText: string) => {
     const { error } = await supabase.from("conversation_members").update(patch).eq("conversation_id", id).eq("user_id", myId);
-    if (error) return toast.error(errorText(error));
+    if (error) {
+      toast.error(errorText(error));
+      return;
+    }
     toast.success(okText);
     qc.invalidateQueries({ queryKey: ["membership", id] });
     qc.invalidateQueries({ queryKey: ["conversations"] });

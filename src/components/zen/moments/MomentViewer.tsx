@@ -83,7 +83,7 @@ export function MomentViewer({
   useEffect(() => {
     if (hold) {
       videoRef.current?.pause();
-      return;
+      return undefined;
     }
     videoRef.current?.play().catch(() => undefined);
     let raf = 0;
@@ -123,7 +123,10 @@ export function MomentViewer({
     const res = same
       ? await supabase.from("moment_reactions").delete().eq("moment_id", moment.id).eq("user_id", myId)
       : await supabase.from("moment_reactions").upsert({ moment_id: moment.id, user_id: myId, emoji });
-    if (res.error) return toast.error(errorText(res.error));
+    if (res.error) {
+      toast.error(errorText(res.error));
+      return;
+    }
     setMyReaction(same ? null : emoji);
     if (!same) toast.success(`Reagiu com ${emoji}`);
   };
@@ -151,7 +154,10 @@ export function MomentViewer({
 
   const doDelete = async () => {
     const { error } = await supabase.from("moments").delete().eq("id", moment.id);
-    if (error) return toast.error(errorText(error));
+    if (error) {
+      toast.error(errorText(error));
+      return;
+    }
     if (moment.media_path) await supabase.storage.from("moments").remove([moment.media_path]);
     toast.success("Momento apagado");
     qc.invalidateQueries({ queryKey: ["moments"] });
