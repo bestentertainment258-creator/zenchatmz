@@ -28,7 +28,7 @@ export function readThemePrefs(): ThemePrefs {
 
 export function applyTheme(prefs: ThemePrefs) {
   const root = document.documentElement;
-  root.dataset.theme = prefs.theme === "escuro" ? "roxo" : prefs.theme;
+  root.dataset["theme"] = prefs.theme === "escuro" ? "roxo" : prefs.theme;
   root.classList.toggle("dark", prefs.dark || prefs.theme === "escuro");
   try {
     localStorage.setItem(KEY, JSON.stringify(prefs));
