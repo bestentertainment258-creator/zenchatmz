@@ -36,10 +36,16 @@ export function MomentComposer({ myId, initialMode, onClose }: { myId: string; i
     return () => URL.revokeObjectURL(u);
   }, [file]);
 
-  const pick = (f: File | undefined) => {
+  const pick = (f: File | undefined): void => {
     if (!f) return;
-    if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) return toast.error("Escolha uma fotografia ou um vídeo.");
-    if (f.size > MAX_FILE_BYTES) return toast.error("O ficheiro deve ter no máximo 50 MB.");
+    if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) {
+      toast.error("Escolha uma fotografia ou um vídeo.");
+      return;
+    }
+    if (f.size > MAX_FILE_BYTES) {
+      toast.error("O ficheiro deve ter no máximo 50 MB.");
+      return;
+    }
     setFile(f);
     setMode("media");
   };

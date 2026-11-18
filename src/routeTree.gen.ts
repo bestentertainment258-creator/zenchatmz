@@ -19,6 +19,7 @@ import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPerfilInicialRouteImport } from './routes/_authenticated/perfil-inicial'
 import { Route as AuthenticatedAppChamadasRouteImport } from './routes/_authenticated/_app/chamadas'
 import { Route as AuthenticatedAppConversasRouteImport } from './routes/_authenticated/_app/conversas'
+import { Route as AuthenticatedAppDefinicoesRouteImport } from './routes/_authenticated/_app/definicoes'
 import { Route as AuthenticatedAppMomentosRouteImport } from './routes/_authenticated/_app/momentos'
 import { Route as AuthenticatedAppNovaConversaRouteImport } from './routes/_authenticated/_app/nova-conversa'
 import { Route as AuthenticatedAppConversaIdRouteImport } from './routes/_authenticated/_app/conversa.$id'
@@ -74,6 +75,12 @@ const AuthenticatedAppConversasRoute =
     path: '/conversas',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppDefinicoesRoute =
+  AuthenticatedAppDefinicoesRouteImport.update({
+    id: '/definicoes',
+    path: '/definicoes',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppMomentosRoute =
   AuthenticatedAppMomentosRouteImport.update({
     id: '/momentos',
@@ -102,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
   '/chamadas': typeof AuthenticatedAppChamadasRoute
   '/conversas': typeof AuthenticatedAppConversasRoute
+  '/definicoes': typeof AuthenticatedAppDefinicoesRoute
   '/momentos': typeof AuthenticatedAppMomentosRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
   '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
@@ -115,6 +123,7 @@ export interface FileRoutesByTo {
   '/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
   '/chamadas': typeof AuthenticatedAppChamadasRoute
   '/conversas': typeof AuthenticatedAppConversasRoute
+  '/definicoes': typeof AuthenticatedAppDefinicoesRoute
   '/momentos': typeof AuthenticatedAppMomentosRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
   '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
@@ -131,6 +140,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil-inicial': typeof AuthenticatedPerfilInicialRoute
   '/_authenticated/_app/chamadas': typeof AuthenticatedAppChamadasRoute
   '/_authenticated/_app/conversas': typeof AuthenticatedAppConversasRoute
+  '/_authenticated/_app/definicoes': typeof AuthenticatedAppDefinicoesRoute
   '/_authenticated/_app/momentos': typeof AuthenticatedAppMomentosRoute
   '/_authenticated/_app/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
   '/_authenticated/_app/conversa/$id': typeof AuthenticatedAppConversaIdRoute
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/perfil-inicial'
     | '/chamadas'
     | '/conversas'
+    | '/definicoes'
     | '/momentos'
     | '/nova-conversa'
     | '/conversa/$id'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/perfil-inicial'
     | '/chamadas'
     | '/conversas'
+    | '/definicoes'
     | '/momentos'
     | '/nova-conversa'
     | '/conversa/$id'
@@ -174,6 +186,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil-inicial'
     | '/_authenticated/_app/chamadas'
     | '/_authenticated/_app/conversas'
+    | '/_authenticated/_app/definicoes'
     | '/_authenticated/_app/momentos'
     | '/_authenticated/_app/nova-conversa'
     | '/_authenticated/_app/conversa/$id'
@@ -260,6 +273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppConversasRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/definicoes': {
+      id: '/_authenticated/_app/definicoes'
+      path: '/definicoes'
+      fullPath: '/definicoes'
+      preLoaderRoute: typeof AuthenticatedAppDefinicoesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/momentos': {
       id: '/_authenticated/_app/momentos'
       path: '/momentos'
@@ -287,6 +307,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppChamadasRoute: typeof AuthenticatedAppChamadasRoute
   AuthenticatedAppConversasRoute: typeof AuthenticatedAppConversasRoute
+  AuthenticatedAppDefinicoesRoute: typeof AuthenticatedAppDefinicoesRoute
   AuthenticatedAppMomentosRoute: typeof AuthenticatedAppMomentosRoute
   AuthenticatedAppNovaConversaRoute: typeof AuthenticatedAppNovaConversaRoute
   AuthenticatedAppConversaIdRoute: typeof AuthenticatedAppConversaIdRoute
@@ -295,6 +316,7 @@ interface AuthenticatedAppRouteRouteChildren {
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppChamadasRoute: AuthenticatedAppChamadasRoute,
   AuthenticatedAppConversasRoute: AuthenticatedAppConversasRoute,
+  AuthenticatedAppDefinicoesRoute: AuthenticatedAppDefinicoesRoute,
   AuthenticatedAppMomentosRoute: AuthenticatedAppMomentosRoute,
   AuthenticatedAppNovaConversaRoute: AuthenticatedAppNovaConversaRoute,
   AuthenticatedAppConversaIdRoute: AuthenticatedAppConversaIdRoute,
