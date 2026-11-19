@@ -105,6 +105,8 @@ export type Database = {
           id: string
           is_group: boolean
           last_message_at: string
+          only_admins_edit: boolean
+          only_admins_send: boolean
           title: string | null
         }
         Insert: {
@@ -116,6 +118,8 @@ export type Database = {
           id?: string
           is_group?: boolean
           last_message_at?: string
+          only_admins_edit?: boolean
+          only_admins_send?: boolean
           title?: string | null
         }
         Update: {
@@ -127,6 +131,8 @@ export type Database = {
           id?: string
           is_group?: boolean
           last_message_at?: string
+          only_admins_edit?: boolean
+          only_admins_send?: boolean
           title?: string | null
         }
         Relationships: [
@@ -542,6 +548,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_group_members: {
+        Args: { conv: string; p_members: string[] }
+        Returns: number
+      }
+      can_send: { Args: { conv: string; uid: string }; Returns: boolean }
       complete_profile: {
         Args: {
           p_age: number
@@ -560,11 +571,33 @@ export type Database = {
           user_id: string
         }[]
       }
+      create_group: {
+        Args: { p_description: string; p_members: string[]; p_title: string }
+        Returns: string
+      }
+      delete_group: { Args: { conv: string }; Returns: undefined }
+      display_name: { Args: { uid: string }; Returns: string }
       dm_partner: { Args: { conv: string; uid: string }; Returns: string }
       email_confirmed: { Args: never; Returns: boolean }
       get_or_create_dm: { Args: { other: string }; Returns: string }
+      group_members: {
+        Args: { conv: string }
+        Returns: {
+          avatar_url: string
+          full_name: string
+          joined_at: string
+          role: string
+          user_id: string
+        }[]
+      }
+      group_system_message: {
+        Args: { actor: string; conv: string; txt: string }
+        Returns: undefined
+      }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
+      is_group_admin: { Args: { conv: string; uid: string }; Returns: boolean }
       is_member: { Args: { conv: string; uid: string }; Returns: boolean }
+      leave_group: { Args: { conv: string }; Returns: undefined }
       mark_delivered: { Args: never; Returns: undefined }
       my_blocked_users: {
         Args: never
@@ -580,6 +613,7 @@ export type Database = {
         Returns: {
           archived: boolean
           conversation_id: string
+          group_avatar: string
           is_group: boolean
           last_body: string
           last_deleted: boolean
@@ -593,7 +627,32 @@ export type Database = {
         }[]
       }
       record_moment_view: { Args: { p_moment: string }; Returns: undefined }
+      remove_group_member: {
+        Args: { conv: string; uid: string }
+        Returns: undefined
+      }
+      set_group_admin: {
+        Args: { conv: string; make_admin: boolean; uid: string }
+        Returns: undefined
+      }
+      set_group_permissions: {
+        Args: {
+          conv: string
+          p_only_admins_edit: boolean
+          p_only_admins_send: boolean
+        }
+        Returns: undefined
+      }
       touch_last_seen: { Args: never; Returns: undefined }
+      update_group_info: {
+        Args: {
+          conv: string
+          p_avatar: string
+          p_description: string
+          p_title: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

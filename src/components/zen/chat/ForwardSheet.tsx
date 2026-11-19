@@ -36,7 +36,11 @@ export function ForwardSheet({
             return (
               <li key={r.conversation_id}>
                 <button type="button" onClick={() => toggle(r.conversation_id)} className="flex w-full items-center gap-4 px-5 py-2.5 text-left hover:bg-muted">
-                  <ZenAvatar path={r.other?.avatar_url} name={name} className="h-11 w-11" />
+                  {r.is_group ? (
+                    <ZenAvatar bucket="chat-media" path={r.group_avatar} name={name} className="h-11 w-11" />
+                  ) : (
+                    <ZenAvatar path={r.other?.avatar_url} name={name} className="h-11 w-11" />
+                  )}
                   <span className="flex-1 truncate font-medium">{name}</span>
                   <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border-2", on ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
                     {on && <Check className="h-3.5 w-3.5" />}

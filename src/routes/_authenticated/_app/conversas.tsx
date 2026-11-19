@@ -116,7 +116,11 @@ function ConversationItem({ row }: { row: ConversationRow }) {
         params={{ id: row.conversation_id }}
         className="flex items-center gap-4 px-5 py-3 transition hover:bg-muted active:bg-muted"
       >
-        <ZenAvatar path={row.other?.avatar_url} name={name} online={online} />
+        {row.is_group ? (
+          <ZenAvatar bucket="chat-media" path={row.group_avatar} name={name} />
+        ) : (
+          <ZenAvatar path={row.other?.avatar_url} name={name} online={online} />
+        )}
         <div className="min-w-0 flex-1 border-b border-border/60 pb-3">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-semibold">{name}</span>
@@ -126,7 +130,7 @@ function ConversationItem({ row }: { row: ConversationRow }) {
           </div>
           <div className="mt-0.5 flex items-center justify-between gap-2">
             <span className="truncate text-sm text-muted-foreground">
-              {mine && row.last_kind ? "Você: " : ""}
+              {mine && row.last_kind && row.last_kind !== "system" ? "Você: " : ""}
               {previewText(row.last_kind, row.last_body, row.last_deleted)}
             </span>
             <span className="flex shrink-0 items-center gap-1.5">

@@ -16,6 +16,7 @@ export interface ConversationRow {
   last_sender_id: string | null;
   last_deleted: boolean | null;
   unread_count: number;
+  group_avatar: string | null;
   other?: Profile | null;
 }
 
@@ -68,6 +69,7 @@ export function previewText(kind: string | null, body: string | null, deleted: b
     case "audio":
       return "🎤 Mensagem de voz";
     case "text":
+    case "system":
       return body ?? "";
     default:
       return "Nova conversa";

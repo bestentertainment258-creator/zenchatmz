@@ -16,6 +16,7 @@ export function MessageBubble({
   onOpenActions,
   onReact,
   onJumpTo,
+  senderName,
 }: {
   msg: Message;
   mine: boolean;
@@ -26,7 +27,15 @@ export function MessageBubble({
   onOpenActions: (m: Message) => void;
   onReact: (m: Message, emoji: string) => void;
   onJumpTo: (id: string) => void;
+  senderName?: string | undefined;
 }) {
+  if (msg.kind === "system") {
+    return (
+      <div id={`m-${msg.id}`} className="my-2 flex justify-center px-6">
+        <span className="rounded-full bg-surface/90 px-3 py-1 text-center text-xs text-muted-foreground shadow-sm">{msg.body}</span>
+      </div>
+    );
+  }
   const deleted = !!msg.deleted_at;
   const att = msg.message_attachments;
   const media = msg.kind === "image" || msg.kind === "video";
@@ -51,6 +60,9 @@ export function MessageBubble({
             mine ? "rounded-br-md bg-bubble-out text-bubble-out-foreground" : "rounded-bl-md bg-bubble-in text-bubble-in-foreground",
           )}
         >
+          {senderName && !mine && (
+            <span className={cn("mb-0.5 block truncate text-xs font-semibold text-primary", media && "px-2 pt-1")}>{senderName}</span>
+          )}
           {msg.forwarded && !deleted && (
             <span className={cn("mb-0.5 flex items-center gap-1 text-[11px] italic opacity-75", media && "px-2 pt-1")}>
               <Forward className="h-3 w-3" /> Encaminhada

@@ -22,6 +22,7 @@ import { Route as AuthenticatedAppConversasRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppDefinicoesRouteImport } from './routes/_authenticated/_app/definicoes'
 import { Route as AuthenticatedAppMomentosRouteImport } from './routes/_authenticated/_app/momentos'
 import { Route as AuthenticatedAppNovaConversaRouteImport } from './routes/_authenticated/_app/nova-conversa'
+import { Route as AuthenticatedAppNovoGrupoRouteImport } from './routes/_authenticated/_app/novo-grupo'
 import { Route as AuthenticatedAppConversaIdRouteImport } from './routes/_authenticated/_app/conversa.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -93,6 +94,12 @@ const AuthenticatedAppNovaConversaRoute =
     path: '/nova-conversa',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppNovoGrupoRoute =
+  AuthenticatedAppNovoGrupoRouteImport.update({
+    id: '/novo-grupo',
+    path: '/novo-grupo',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppConversaIdRoute =
   AuthenticatedAppConversaIdRouteImport.update({
     id: '/conversa/$id',
@@ -112,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/definicoes': typeof AuthenticatedAppDefinicoesRoute
   '/momentos': typeof AuthenticatedAppMomentosRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
+  '/novo-grupo': typeof AuthenticatedAppNovoGrupoRoute
   '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
 export interface FileRoutesByTo {
@@ -126,6 +134,7 @@ export interface FileRoutesByTo {
   '/definicoes': typeof AuthenticatedAppDefinicoesRoute
   '/momentos': typeof AuthenticatedAppMomentosRoute
   '/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
+  '/novo-grupo': typeof AuthenticatedAppNovoGrupoRoute
   '/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
 export interface FileRoutesById {
@@ -143,6 +152,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/definicoes': typeof AuthenticatedAppDefinicoesRoute
   '/_authenticated/_app/momentos': typeof AuthenticatedAppMomentosRoute
   '/_authenticated/_app/nova-conversa': typeof AuthenticatedAppNovaConversaRoute
+  '/_authenticated/_app/novo-grupo': typeof AuthenticatedAppNovoGrupoRoute
   '/_authenticated/_app/conversa/$id': typeof AuthenticatedAppConversaIdRoute
 }
 export interface FileRouteTypes {
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/definicoes'
     | '/momentos'
     | '/nova-conversa'
+    | '/novo-grupo'
     | '/conversa/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/definicoes'
     | '/momentos'
     | '/nova-conversa'
+    | '/novo-grupo'
     | '/conversa/$id'
   id:
     | '__root__'
@@ -189,6 +201,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/definicoes'
     | '/_authenticated/_app/momentos'
     | '/_authenticated/_app/nova-conversa'
+    | '/_authenticated/_app/novo-grupo'
     | '/_authenticated/_app/conversa/$id'
   fileRoutesById: FileRoutesById
 }
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppNovaConversaRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/novo-grupo': {
+      id: '/_authenticated/_app/novo-grupo'
+      path: '/novo-grupo'
+      fullPath: '/novo-grupo'
+      preLoaderRoute: typeof AuthenticatedAppNovoGrupoRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/conversa/$id': {
       id: '/_authenticated/_app/conversa/$id'
       path: '/conversa/$id'
@@ -310,6 +330,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppDefinicoesRoute: typeof AuthenticatedAppDefinicoesRoute
   AuthenticatedAppMomentosRoute: typeof AuthenticatedAppMomentosRoute
   AuthenticatedAppNovaConversaRoute: typeof AuthenticatedAppNovaConversaRoute
+  AuthenticatedAppNovoGrupoRoute: typeof AuthenticatedAppNovoGrupoRoute
   AuthenticatedAppConversaIdRoute: typeof AuthenticatedAppConversaIdRoute
 }
 
@@ -319,6 +340,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppDefinicoesRoute: AuthenticatedAppDefinicoesRoute,
   AuthenticatedAppMomentosRoute: AuthenticatedAppMomentosRoute,
   AuthenticatedAppNovaConversaRoute: AuthenticatedAppNovaConversaRoute,
+  AuthenticatedAppNovoGrupoRoute: AuthenticatedAppNovoGrupoRoute,
   AuthenticatedAppConversaIdRoute: AuthenticatedAppConversaIdRoute,
 }
 

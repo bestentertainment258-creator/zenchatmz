@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Search, UserSearch, Loader2 } from "lucide-react";
+import { ChevronLeft, Search, UserSearch, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ZenAvatar } from "@/components/zen/Avatar";
@@ -76,6 +76,12 @@ function NewConversation() {
           </label>
         </div>
       </header>
+      <Link to="/novo-grupo" className="flex items-center gap-4 border-b px-5 py-3.5 hover:bg-muted">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-brand text-primary-foreground">
+          <Users className="h-5 w-5" />
+        </span>
+        <span className="font-semibold">Novo grupo</span>
+      </Link>
       {term.length < 2 ? (
         <EmptyState icon={<UserSearch />} title="Procure pessoas" text="Escreva pelo menos 2 letras do nome ou do username de quem procura." />
       ) : isFetching && !data ? (
