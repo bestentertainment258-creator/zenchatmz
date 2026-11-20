@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ZenMark } from "./Logo";
 import {
   INSTALL_EXEMPT_PATHS,
+  chromeIntentUrl,
   clearDeferredPrompt,
+  detectAndroidBrowser,
   detectInstalledRelatedApp,
   detectPlatform,
   getDeferredPrompt,
@@ -16,6 +18,7 @@ import {
   onInstallStateChange,
   waitForInstallPrompt,
   wasInstalledFromThisBrowser,
+  type AndroidBrowser,
   type Platform,
 } from "@/lib/install";
 
@@ -54,13 +57,26 @@ function InstallScreen() {
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [highlight, setHighlight] = useState(false);
+  const [browser, setBrowser] = useState<AndroidBrowser>("chrome");
   const guideRef = useRef<HTMLDivElement>(null);
+  const askedRef = useRef(false);
+  const installRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     setPlatform(detectPlatform());
+    setBrowser(detectAndroidBrowser());
     const sync = () => {
-      setCanPrompt(!!getDeferredPrompt());
+      const ready = !!getDeferredPrompt();
+      setCanPrompt(ready);
       setInstalled(wasInstalledFromThisBrowser());
+      // Chrome can make the app installable only after the first tap; offer it as soon as it is ready.
+      if (ready && askedRef.current) {
+        askedRef.current = false;
+        toast.success("O ZenChat está pronto a instalar.", {
+          duration: 15000,
+          action: { label: "Instalar", onClick: () => installRef.current() },
+        });
+      }
     };
     sync();
     detectInstalledRelatedApp().then((yes) => yes && setInstalled(true));
@@ -79,11 +95,17 @@ function InstallScreen() {
 
   const install = async () => {
     if (busy) return;
+    // Web views inside other apps (WhatsApp, Facebook…) cannot install: reopen the address in Chrome.
+    if (platform === "android" && browser === "inapp") {
+      window.location.href = chromeIntentUrl(window.location.href);
+      return;
+    }
     setBusy(true);
     try {
       // The browser may still be deciding; give it a moment before falling back to the manual steps.
       const prompt = getDeferredPrompt() ?? (await waitForInstallPrompt(2500));
       if (!prompt) {
+        askedRef.current = true;
         showGuide();
         return;
       }
@@ -100,6 +122,7 @@ function InstallScreen() {
       setBusy(false);
     }
   };
+  installRef.current = () => void install();
 
   return (
     <div className="min-h-dvh bg-gradient-night px-6 pb-10 pt-safe text-navy-foreground">
@@ -118,7 +141,7 @@ function InstallScreen() {
             </p>
             <div className="mt-8 w-full">
               {platform === "ios" && <IosSteps />}
-              {platform === "android" && <AndroidSteps canPrompt={canPrompt} busy={busy} onInstall={install} guideRef={guideRef} highlight={highlight} />}
+              {platform === "android" && <AndroidSteps browser={browser} canPrompt={canPrompt} busy={busy} onInstall={install} guideRef={guideRef} highlight={highlight} />}
               {(platform === "desktop" || platform === "other") && (
                 <DesktopSteps canPrompt={canPrompt} busy={busy} onInstall={install} guideRef={guideRef} highlight={highlight} />
               )}
@@ -206,7 +229,10 @@ function guideClass(highlight: boolean) {
   }`;
 }
 
-function AndroidSteps({ canPrompt, busy, onInstall, guideRef, highlight }: StepsProps) {
+function AndroidSteps({ browser, canPrompt, busy, onInstall, guideRef, highlight }: StepsProps & { browser: AndroidBrowser }) {
+  const openInChrome = () => {
+    window.location.href = chromeIntentUrl(window.location.href);
+  };
   return (
     <div className="space-y-4">
       <Button variant="brand" size="xl" className="w-full flex-col !gap-0 py-2" aria-busy={busy} onClick={onInstall}>
@@ -217,19 +243,43 @@ function AndroidSteps({ canPrompt, busy, onInstall, guideRef, highlight }: Steps
       </Button>
       {!canPrompt && (
         <div ref={guideRef} className={guideClass(highlight)}>
+          {(browser === "inapp" || browser === "other") && (
+            <div className="mb-4 rounded-xl bg-navy-foreground/10 p-3 text-left text-sm">
+              <p>
+                {browser === "inapp"
+                  ? "Está a ver o ZenChat dentro de outra aplicação, que não permite instalar. Abra no Chrome para continuar."
+                  : "Para instalar o ZenChat recomendamos o Chrome."}
+              </p>
+              <button type="button" onClick={openInChrome} className="mt-2 font-semibold text-brand-to underline underline-offset-4">
+                Abrir no Chrome
+              </button>
+            </div>
+          )}
           <p className="mb-4 flex items-center gap-2 text-left text-sm font-semibold">
             <Smartphone className="h-4 w-4" /> Ou siga as instruções:
           </p>
-          <ol className="space-y-4">
-            <Step n={1}>
-              Abra o menu do navegador <MoreVertical className="mx-1 inline h-4 w-4 align-[-2px]" /> (Chrome
-              recomendado).
-            </Step>
-            <Step n={2}>
-              Toque em <strong>“Instalar aplicação”</strong> ou <strong>“Adicionar ao ecrã inicial”</strong>.
-            </Step>
-            <Step n={3}>Confirme e abra o ZenChat a partir do ícone criado.</Step>
-          </ol>
+          {browser === "samsung" ? (
+            <ol className="space-y-4">
+              <Step n={1}>
+                Toque no menu <strong>≡</strong> no fundo do ecrã do Samsung Internet.
+              </Step>
+              <Step n={2}>
+                Toque em <strong>“Adicionar página a”</strong> e depois em <strong>“Ecrã inicial”</strong>.
+              </Step>
+              <Step n={3}>Confirme e abra o ZenChat a partir do ícone criado.</Step>
+            </ol>
+          ) : (
+            <ol className="space-y-4">
+              <Step n={1}>
+                Abra o menu do navegador <MoreVertical className="mx-1 inline h-4 w-4 align-[-2px]" /> (Chrome
+                recomendado).
+              </Step>
+              <Step n={2}>
+                Toque em <strong>“Instalar aplicação”</strong> ou <strong>“Adicionar ao ecrã inicial”</strong>.
+              </Step>
+              <Step n={3}>Confirme e abra o ZenChat a partir do ícone criado.</Step>
+            </ol>
+          )}
         </div>
       )}
     </div>

@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { InstallGate } from "@/components/zen/InstallGate";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { INSTALL_BOOT_SCRIPT } from "@/lib/install";
+import { registerAppServiceWorker } from "@/lib/sw-register";
 
 function NotFoundComponent() {
   return (
@@ -128,6 +129,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  useEffect(() => {
+    registerAppServiceWorker();
+  }, []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {

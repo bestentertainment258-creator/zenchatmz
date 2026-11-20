@@ -53,6 +53,26 @@ export function isDevPreview(): boolean {
   return inIframe || previewDomain || lovableProject || devHost || local;
 }
 
+export type AndroidBrowser = "chrome" | "samsung" | "inapp" | "other";
+
+/**
+ * Which Android browser is showing the page. Links opened from WhatsApp, Facebook, Instagram, etc.
+ * run inside an app web view that can never install a web app — those must be sent to Chrome.
+ */
+export function detectAndroidBrowser(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): AndroidBrowser {
+  if (/; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly|Twitter|GSA\//i.test(ua)) return "inapp";
+  if (/SamsungBrowser/i.test(ua)) return "samsung";
+  if (/OPR\/|Opera|Firefox|FxiOS|UCBrowser|MiuiBrowser|HeyTapBrowser|YaBrowser|EdgA\/|DuckDuckGo|Brave/i.test(ua)) return "other";
+  if (/Chrome\/\d+/i.test(ua)) return "chrome";
+  return "other";
+}
+
+/** Android intent link that reopens the current address in Google Chrome (falls back to the same page). */
+export function chromeIntentUrl(href: string): string {
+  const url = new URL(href);
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${url.protocol.replace(":", "")};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
+}
+
 /** Paths reachable from email links outside the installed app (iOS opens those in Safari). */
 export const INSTALL_EXEMPT_PATHS = ["/reset-password", "/email-confirmado"];
 
