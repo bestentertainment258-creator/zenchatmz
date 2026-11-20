@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { toast } from "sonner";
 import { useLocation } from "@tanstack/react-router";
-import { Download, Share, PlusSquare, CheckCircle2, MoreVertical, Smartphone, Monitor } from "lucide-react";
+import { Download, Share, PlusSquare, CheckCircle2, MoreVertical, Smartphone, Monitor, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ZenMark } from "./Logo";
 import {
@@ -13,6 +14,7 @@ import {
   isIosSafari,
   isStandalone,
   onInstallStateChange,
+  waitForInstallPrompt,
   wasInstalledFromThisBrowser,
   type Platform,
 } from "@/lib/install";
@@ -51,6 +53,8 @@ function InstallScreen() {
   const [canPrompt, setCanPrompt] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [highlight, setHighlight] = useState(false);
+  const guideRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPlatform(detectPlatform());
@@ -66,16 +70,32 @@ function InstallScreen() {
     };
   }, []);
 
+  const showGuide = () => {
+    setHighlight(true);
+    guideRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    toast.info("Siga os passos abaixo para instalar o ZenChat pelo menu do navegador.");
+    window.setTimeout(() => setHighlight(false), 2400);
+  };
+
   const install = async () => {
-    const prompt = getDeferredPrompt();
-    if (!prompt) return;
+    if (busy) return;
     setBusy(true);
     try {
+      // The browser may still be deciding; give it a moment before falling back to the manual steps.
+      const prompt = getDeferredPrompt() ?? (await waitForInstallPrompt(2500));
+      if (!prompt) {
+        showGuide();
+        return;
+      }
       await prompt.prompt();
       const choice = await prompt.userChoice;
       clearDeferredPrompt();
       setCanPrompt(false);
       if (choice.outcome === "accepted") setInstalled(true);
+    } catch {
+      clearDeferredPrompt();
+      setCanPrompt(false);
+      showGuide();
     } finally {
       setBusy(false);
     }
@@ -98,9 +118,9 @@ function InstallScreen() {
             </p>
             <div className="mt-8 w-full">
               {platform === "ios" && <IosSteps />}
-              {platform === "android" && <AndroidSteps canPrompt={canPrompt} busy={busy} onInstall={install} />}
+              {platform === "android" && <AndroidSteps canPrompt={canPrompt} busy={busy} onInstall={install} guideRef={guideRef} highlight={highlight} />}
               {(platform === "desktop" || platform === "other") && (
-                <DesktopSteps canPrompt={canPrompt} busy={busy} onInstall={install} />
+                <DesktopSteps canPrompt={canPrompt} busy={busy} onInstall={install} guideRef={guideRef} highlight={highlight} />
               )}
             </div>
           </>
@@ -172,17 +192,31 @@ function IosSteps() {
   );
 }
 
-function AndroidSteps({ canPrompt, busy, onInstall }: { canPrompt: boolean; busy: boolean; onInstall: () => void }) {
+interface StepsProps {
+  canPrompt: boolean;
+  busy: boolean;
+  onInstall: () => void;
+  guideRef: RefObject<HTMLDivElement | null>;
+  highlight: boolean;
+}
+
+function guideClass(highlight: boolean) {
+  return `rounded-3xl border bg-navy-foreground/5 p-5 transition-all duration-300 ${
+    highlight ? "border-brand-to ring-4 ring-brand-to/40 scale-[1.02]" : "border-navy-foreground/15"
+  }`;
+}
+
+function AndroidSteps({ canPrompt, busy, onInstall, guideRef, highlight }: StepsProps) {
   return (
     <div className="space-y-4">
-      <Button variant="brand" size="xl" className="w-full flex-col !gap-0 py-2" disabled={!canPrompt || busy} onClick={onInstall}>
+      <Button variant="brand" size="xl" className="w-full flex-col !gap-0 py-2" aria-busy={busy} onClick={onInstall}>
         <span className="flex items-center gap-2">
-          <Download className="!size-5" /> Baixar e instalar ZenChat
+          {busy ? <Loader2 className="!size-5 animate-spin" /> : <Download className="!size-5" />} Baixar e instalar ZenChat
         </span>
         <span className="text-xs font-normal opacity-80">(Android)</span>
       </Button>
       {!canPrompt && (
-        <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
+        <div ref={guideRef} className={guideClass(highlight)}>
           <p className="mb-4 flex items-center gap-2 text-left text-sm font-semibold">
             <Smartphone className="h-4 w-4" /> Ou siga as instruções:
           </p>
@@ -202,14 +236,14 @@ function AndroidSteps({ canPrompt, busy, onInstall }: { canPrompt: boolean; busy
   );
 }
 
-function DesktopSteps({ canPrompt, busy, onInstall }: { canPrompt: boolean; busy: boolean; onInstall: () => void }) {
+function DesktopSteps({ canPrompt, busy, onInstall, guideRef, highlight }: StepsProps) {
   return (
     <div className="space-y-4">
-      <Button variant="brand" size="xl" className="w-full" disabled={!canPrompt || busy} onClick={onInstall}>
-        <Download className="!size-5" /> Instalar ZenChat
+      <Button variant="brand" size="xl" className="w-full" aria-busy={busy} onClick={onInstall}>
+        {busy ? <Loader2 className="!size-5 animate-spin" /> : <Download className="!size-5" />} Instalar ZenChat
       </Button>
       {!canPrompt && (
-        <div className="rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 p-5">
+        <div ref={guideRef} className={guideClass(highlight)}>
           <p className="mb-4 flex items-center gap-2 text-left text-sm font-semibold">
             <Monitor className="h-4 w-4" /> Instalar neste computador:
           </p>

@@ -62,11 +62,25 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+type PromptWindow = Window & { __zenInstallPrompt?: BeforeInstallPromptEvent | null };
+
+/**
+ * Chrome fires `beforeinstallprompt` once, often before the app's JavaScript has loaded.
+ * This inline script runs first in <head> and keeps the event so the install button can use it later.
+ */
+export const INSTALL_BOOT_SCRIPT = `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__zenInstallPrompt=e;window.dispatchEvent(new Event('zen-install-ready'))});`;
+
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
 const INSTALLED_KEY = "zen_installed_at";
 
 if (typeof window !== "undefined") {
+  const w = window as PromptWindow;
+  if (w.__zenInstallPrompt) deferredPrompt = w.__zenInstallPrompt;
+  window.addEventListener("zen-install-ready", () => {
+    deferredPrompt = w.__zenInstallPrompt ?? null;
+    listeners.forEach((l) => l());
+  });
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredPrompt = e as BeforeInstallPromptEvent;
@@ -84,14 +98,39 @@ if (typeof window !== "undefined") {
 }
 
 export function getDeferredPrompt() {
+  if (!deferredPrompt && typeof window !== "undefined") {
+    deferredPrompt = (window as PromptWindow).__zenInstallPrompt ?? null;
+  }
   return deferredPrompt;
 }
 export function clearDeferredPrompt() {
   deferredPrompt = null;
+  if (typeof window !== "undefined") (window as PromptWindow).__zenInstallPrompt = null;
+}
+
+/** Resolves with the install prompt if the browser offers one within `ms`, otherwise null. */
+export function waitForInstallPrompt(ms: number): Promise<BeforeInstallPromptEvent | null> {
+  const now = getDeferredPrompt();
+  if (now) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      off();
+      resolve(getDeferredPrompt());
+    }, ms);
+    const off = onInstallStateChange(() => {
+      const p = getDeferredPrompt();
+      if (!p) return;
+      clearTimeout(timer);
+      off();
+      resolve(p);
+    });
+  });
 }
 export function onInstallStateChange(cb: () => void) {
   listeners.add(cb);
-  return () => listeners.delete(cb);
+  return () => {
+    listeners.delete(cb);
+  };
 }
 export function wasInstalledFromThisBrowser(): boolean {
   try {

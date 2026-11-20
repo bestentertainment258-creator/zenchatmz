@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { InstallGate } from "@/components/zen/InstallGate";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { INSTALL_BOOT_SCRIPT } from "@/lib/install";
 
 function NotFoundComponent() {
   return (
@@ -113,6 +114,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
