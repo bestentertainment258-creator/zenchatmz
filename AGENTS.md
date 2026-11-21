@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Installing as a PWA is optional: never gate routes on standalone mode. The service worker (vite-plugin-pwa `generateSW`, `/sw.js`) is registered only by `src/lib/sw-register.ts`, which refuses dev, iframes and Lovable preview hosts — why: stale workers in preview break the editor.
