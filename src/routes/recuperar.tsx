@@ -60,7 +60,7 @@ function Recover() {
         </form>
       )}
       <div className="mt-6 text-center">
-        <Link to="/auth" className="text-sm underline underline-offset-4 opacity-80">
+        <Link to="/auth" search={{ modo: "entrar" }} className="text-sm underline underline-offset-4 opacity-80">
           Voltar a entrar
         </Link>
       </div>

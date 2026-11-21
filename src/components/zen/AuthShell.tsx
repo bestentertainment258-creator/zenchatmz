@@ -19,12 +19,14 @@ export function AuthShell({ title, children }: { title?: string | undefined; chi
 
 export function NightField({
   icon,
+  ref,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & { icon: ReactNode }) {
+}: React.InputHTMLAttributes<HTMLInputElement> & { icon: ReactNode; ref?: React.Ref<HTMLInputElement> }) {
   return (
     <label className="flex h-13 items-center gap-3 rounded-2xl border border-navy-foreground/12 bg-navy-foreground/6 px-4 transition focus-within:border-brand-to focus-within:bg-navy-foreground/10">
       <span className="opacity-70 [&_svg]:h-5 [&_svg]:w-5">{icon}</span>
       <input
+        ref={ref}
         {...props}
         className="h-full w-full bg-transparent text-[15px] text-navy-foreground outline-none placeholder:text-navy-foreground/55"
       />
