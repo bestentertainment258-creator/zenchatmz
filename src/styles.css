@@ -274,3 +274,7 @@
 @utility animate-typing {
   animation: zen-typing 1.2s ease-in-out infinite;
 }
+
+#lovable-badge {
+  display: none !important;
+}
