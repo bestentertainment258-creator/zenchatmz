@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User } from "lucide-react";
+import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, useProfile, errorText, randomId, type Message } from "@/lib/zen";
@@ -27,6 +27,9 @@ import { MessageBubble } from "@/components/zen/chat/MessageBubble";
 import { Composer } from "@/components/zen/chat/Composer";
 import { ForwardSheet } from "@/components/zen/chat/ForwardSheet";
 import { UserProfileSheet } from "@/components/zen/UserProfileSheet";
+import { Button } from "@/components/ui/button";
+import { useChatViewport } from "@/hooks/use-chat-viewport";
+import { isAtChatBottom, shouldFollowMessages } from "@/lib/chat-scroll";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
   DropdownMenu,
@@ -47,7 +50,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/_app/conversa/$id")({
-  head: () => ({ meta: [{ title: "Conversa — ZenChat" }, { name: "description", content: "Conversa privada no ZenChat." }] }),
+  head: () => ({ meta: [{ title: "Conversa — ZenChat" }, { name: "description", content: "Conversa privada no ZenChat." }, { property: "og:title", content: "Conversa — ZenChat" }, { property: "og:description", content: "Conversa privada no ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ChatPage,
 });
 
@@ -63,6 +66,7 @@ function ChatPage() {
   const qc = useQueryClient();
   const { data: me } = useMe();
   const myId = me?.user.id ?? "";
+  const viewportRef = useChatViewport();
 
   const { data: members } = useQuery({
     queryKey: ["conv-members", id],
@@ -111,19 +115,59 @@ function ChatPage() {
     return () => document.removeEventListener("visibilitychange", run);
   }, [id, myId, count, qc]);
 
-  // Keep the newest message in view.
+  // Track the position before new content changes the scroll height.
   const scroller = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
-  const total = count + visiblePending.length + uploads;
+  const atBottom = useRef(true);
+  const forceBottom = useRef(false);
+  const lastMessage = useRef<string | undefined>(undefined);
+  const [below, setBelow] = useState(false);
+  const [newBelow, setNewBelow] = useState(false);
+  const latestId = messages?.at(-1)?.id;
+  const scrollToLatest = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    atBottom.current = true;
+    setBelow(false);
+    setNewBelow(false);
+  }, []);
+
+  useLayoutEffect(() => {
+    first.current = true;
+    atBottom.current = true;
+    lastMessage.current = undefined;
+    setBelow(false);
+    setNewBelow(false);
+  }, [id]);
+
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (!el || !total) return;
-    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
-    if (first.current || near || visiblePending.length) {
-      el.scrollTop = el.scrollHeight;
+    if (!el || isLoading) return;
+    if (shouldFollowMessages(first.current, atBottom.current, forceBottom.current)) {
+      scrollToLatest();
       first.current = false;
+      forceBottom.current = false;
+    } else if (latestId !== lastMessage.current) {
+      setBelow(true);
+      setNewBelow(true);
     }
-  }, [total, visiblePending.length, typingIds.length]);
+    lastMessage.current = latestId;
+  }, [id, messages, latestId, isLoading, visiblePending.length, uploads, typingIds.length, scrollToLatest]);
+
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const content = contentRef.current;
+    if (!el || !content) return;
+    // Images, voice players, expanding composer and keyboard resize after rendering.
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) scrollToLatest();
+    });
+    observer.observe(el);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [scrollToLatest]);
 
   const refresh = useCallback(() => {
     qc.invalidateQueries({ queryKey: ["messages", id] });
@@ -143,6 +187,7 @@ function ChatPage() {
       return;
     }
     const p: Pending = { id: randomId(), body: text, created_at: new Date().toISOString(), reply_to_id: replyTo?.id ?? null };
+    forceBottom.current = true;
     setPending((x) => [...x, p]);
     setReplyTo(null);
     const { error } = await supabase
@@ -159,12 +204,15 @@ function ChatPage() {
   };
 
   const upload = async (file: Blob, fileName: string, kind: ReturnType<typeof kindForFile>, durationSeconds?: number) => {
+    forceBottom.current = true;
     setUploads((n) => n + 1);
     const reply = replyTo?.id ?? null;
     setReplyTo(null);
     try {
       await sendFile({ conversationId: id, senderId: myId, file, fileName, kind, replyToId: reply, durationSeconds });
-      refresh();
+      forceBottom.current = true;
+      await qc.invalidateQueries({ queryKey: ["messages", id] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -225,14 +273,18 @@ function ChatPage() {
 
   const jumpTo = (mid: string) => {
     const el = document.getElementById(`m-${mid}`);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const parent = scroller.current;
+    if (el && parent) {
+      atBottom.current = false;
+      parent.scrollTo({ top: parent.scrollTop + el.getBoundingClientRect().top - parent.getBoundingClientRect().top - parent.clientHeight / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    }
     el?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 900 });
   };
 
   let lastDay = "";
   return (
-    <div className="flex h-dvh flex-col bg-chat-wall">
-      <header className="z-20 bg-gradient-night pt-safe text-navy-foreground">
+    <div ref={viewportRef} className="chat-viewport mx-auto flex max-w-2xl flex-col bg-chat-wall">
+      <header className="z-20 shrink-0 bg-gradient-night pt-safe text-navy-foreground">
         <div className="flex h-16 items-center gap-1 px-2">
           <Link to="/conversas" aria-label="Voltar" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-navy-foreground/10">
             <ChevronLeft />
@@ -244,6 +296,8 @@ function ChatPage() {
               <span className="block truncate text-xs text-navy-foreground/70">{blockedByMe ? "Bloqueado" : status}</span>
             </span>
           </button>
+          <Button variant="ghost" size="icon" title="Chamada de voz" aria-label="Chamada de voz" className="shrink-0 rounded-full text-navy-foreground hover:bg-navy-foreground/10" onClick={() => toast.info("As chamadas de voz ainda não estão disponíveis.")}><Phone /></Button>
+          <Button variant="ghost" size="icon" title="Videochamada" aria-label="Videochamada" className="shrink-0 rounded-full text-navy-foreground hover:bg-navy-foreground/10" onClick={() => toast.info("As videochamadas ainda não estão disponíveis.")}><Video /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button aria-label="Mais opções" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-navy-foreground/10">
@@ -273,7 +327,15 @@ function ChatPage() {
         </div>
       </header>
 
-      <div ref={scroller} className="flex-1 overflow-y-auto py-3">
+      <div className="relative min-h-0 flex-1">
+      <div ref={scroller} role="region" aria-label="Mensagens da conversa" onScroll={() => {
+        const el = scroller.current;
+        if (!el) return;
+        atBottom.current = isAtChatBottom(el.scrollTop, el.scrollHeight, el.clientHeight);
+        setBelow(!atBottom.current);
+        if (atBottom.current) setNewBelow(false);
+      }} className="h-full overflow-y-auto overscroll-contain py-3">
+        <div ref={contentRef}>
         {isLoading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -328,8 +390,12 @@ function ChatPage() {
             </div>
           </div>
         )}
+        </div>
+      </div>
+      {below && <Button variant="secondary" size="icon-lg" aria-label={newBelow ? "Novas mensagens — ir para o final" : "Ir para as mensagens mais recentes"} title="Mensagens mais recentes" onClick={scrollToLatest} className="absolute bottom-3 right-4 z-10 rounded-full border shadow-card"><ChevronDown />{newBelow && <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-primary" />}</Button>}
       </div>
 
+      <footer className="z-20 shrink-0" aria-label="Campo de mensagem">
       {blockedByMe ? (
         <button type="button" onClick={toggleBlock} className="border-t bg-surface px-4 py-4 pb-safe text-center text-sm">
           Bloqueou este utilizador. <span className="font-semibold text-primary">Toque para desbloquear.</span>
@@ -352,6 +418,7 @@ function ChatPage() {
           onTyping={notify}
         />
       )}
+      </footer>
 
       <Drawer open={!!actionMsg} onOpenChange={(v) => !v && setActionMsg(null)}>
         <DrawerContent className="mx-auto max-w-2xl">

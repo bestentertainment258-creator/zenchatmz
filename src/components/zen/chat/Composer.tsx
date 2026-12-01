@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Paperclip, Send, Mic, Smile, X, Image as ImageIcon, FileText, Trash2, Pencil, Reply, Square } from "lucide-react";
+import { Paperclip, Send, Mic, Smile, X, Image as ImageIcon, FileText, Trash2, Pencil, Reply, Square, Camera } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { EMOJIS, formatDuration } from "@/lib/chat";
@@ -25,6 +26,7 @@ export function Composer(p: ComposerProps) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const mediaRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const rec = useVoiceRecorder();
 
   useEffect(() => {
@@ -142,6 +144,7 @@ export function Composer(p: ComposerProps) {
         <div className="flex gap-3 border-b px-4 py-3">
           <AttachOption icon={<ImageIcon />} label="Foto ou vídeo" onClick={() => mediaRef.current?.click()} />
           <AttachOption icon={<FileText />} label="Documento" onClick={() => docRef.current?.click()} />
+          <AttachOption icon={<Camera />} label="Câmara" onClick={() => cameraRef.current?.click()} />
         </div>
       )}
 
@@ -185,7 +188,8 @@ export function Composer(p: ComposerProps) {
             }
           }}
           placeholder="Mensagem"
-          className="max-h-36 min-h-11 flex-1 resize-none rounded-3xl bg-muted px-4 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-ring"
+          aria-label="Mensagem"
+          className="max-h-36 min-h-11 min-w-0 flex-1 resize-none rounded-3xl bg-muted px-4 py-2.5 text-base outline-none focus:ring-2 focus:ring-ring"
         />
         {text.trim() || p.editing ? (
           <button
@@ -209,16 +213,17 @@ export function Composer(p: ComposerProps) {
       </div>
       <input ref={mediaRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
       <input ref={docRef} type="file" multiple className="hidden" onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
     </div>
   );
 }
 
 function AttachOption({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1.5 text-xs font-medium">
+    <Button variant="ghost" type="button" onClick={onClick} className="flex h-auto flex-col items-center gap-1.5 text-xs font-medium">
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-brand text-primary-foreground shadow-brand [&_svg]:h-5 [&_svg]:w-5">{icon}</span>
       {label}
-    </button>
+    </Button>
   );
 }
 

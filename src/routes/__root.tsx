@@ -76,7 +76,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" },
       { title: "ZenChat — Mais do que mensagens…" },
       { name: "description", content: "ZenChat: conversas em tempo real, Momentos e muito mais." },
       { name: "author", content: "ZenChat" },
@@ -131,6 +131,26 @@ function RootComponent() {
 
   useEffect(() => {
     registerAppServiceWorker();
+  }, []);
+
+  useEffect(() => {
+    const preventZoom = (event: Event) => event.preventDefault();
+    const preventPinch = (event: TouchEvent) => {
+      if (event.touches.length > 1) event.preventDefault();
+    };
+    const preventWheelZoom = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) event.preventDefault();
+    };
+    document.addEventListener("gesturestart", preventZoom, { passive: false });
+    document.addEventListener("gesturechange", preventZoom, { passive: false });
+    document.addEventListener("touchmove", preventPinch, { passive: false });
+    document.addEventListener("wheel", preventWheelZoom, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", preventZoom);
+      document.removeEventListener("gesturechange", preventZoom);
+      document.removeEventListener("touchmove", preventPinch);
+      document.removeEventListener("wheel", preventWheelZoom);
+    };
   }, []);
 
   useEffect(() => {

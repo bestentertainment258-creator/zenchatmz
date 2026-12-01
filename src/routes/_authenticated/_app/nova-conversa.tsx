@@ -1,15 +1,16 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronLeft, Search, UserSearch, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ZenAvatar } from "@/components/zen/Avatar";
 import { EmptyState } from "@/components/zen/PageHeader";
 import { useMe, errorText, type Profile } from "@/lib/zen";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_app/nova-conversa")({
-  head: () => ({ meta: [{ title: "Nova conversa — ZenChat" }, { name: "description", content: "Encontre pessoas no ZenChat." }] }),
+  head: () => ({ meta: [{ title: "Nova conversa — ZenChat" }, { name: "description", content: "Encontre pessoas no ZenChat." }, { property: "og:title", content: "Nova conversa — ZenChat" }, { property: "og:description", content: "Encontre pessoas no ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: NewConversation,
 });
 
@@ -26,21 +27,37 @@ function NewConversation() {
   const [opening, setOpening] = useState<string | null>(null);
   const term = q.trim().replace(/[%,()]/g, "");
 
-  const { data, isFetching } = useQuery({
-    queryKey: ["user-search", term],
-    enabled: term.length >= 2,
-    queryFn: async () => {
-      const { data, error } = await supabase
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { data, isPending, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["user-search", me?.user.id, term],
+    enabled: !!me?.user.id,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      if (!me?.user.id) return [];
+      let query = supabase
         .from("profiles")
         .select("id, full_name, username, avatar_url, city")
-        .eq("onboarded", true)
-        .neq("id", me!.user.id)
-        .or(`full_name.ilike.%${term}%,username.ilike.%${term.toLowerCase()}%`)
-        .limit(20);
+        .neq("id", me.user.id)
+        .order("full_name")
+        .order("id")
+        .range(pageParam, pageParam + 99);
+      if (term) query = query.or(`full_name.ilike.%${term}%,username.ilike.%${term.toLowerCase()}%`);
+      const { data, error } = await query;
       if (error) throw error;
       return data as Pick<Profile, "id" | "full_name" | "username" | "avatar_url" | "city">[];
     },
+    getNextPageParam: (last, pages) => last.length === 100 ? pages.length * 100 : undefined,
   });
+  const users = data?.pages.flat() ?? [];
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasNextPage) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+    }, { rootMargin: "300px" });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const open = async (id: string) => {
     setOpening(id);
@@ -67,7 +84,6 @@ function NewConversation() {
           <label className="flex h-11 items-center gap-2 rounded-2xl bg-navy-foreground/10 px-4">
             <Search className="h-4 w-4 opacity-70" />
             <input
-              autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Nome ou @username"
@@ -82,22 +98,22 @@ function NewConversation() {
         </span>
         <span className="font-semibold">Novo grupo</span>
       </Link>
-      {term.length < 2 ? (
-        <EmptyState icon={<UserSearch />} title="Procure pessoas" text="Escreva pelo menos 2 letras do nome ou do username de quem procura." />
-      ) : isFetching && !data ? (
+      {isPending ? (
         <div className="flex justify-center py-10">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
-      ) : (data ?? []).length === 0 ? (
-        <EmptyState icon={<UserSearch />} title="Ninguém encontrado" text="Verifique o nome ou peça o username à pessoa." />
+      ) : isError ? (
+        <div className="py-10 text-center"><p className="mb-3 text-sm text-muted-foreground">Não foi possível carregar os utilizadores.</p><Button variant="outline" onClick={() => void refetch()}>Tentar novamente</Button></div>
+      ) : users.length === 0 ? (
+        <EmptyState icon={<UserSearch />} title={term ? "Ninguém encontrado" : "Ainda não há outros utilizadores"} text={term ? "Verifique o nome ou o username." : "Os utilizadores aparecem aqui quando estiverem disponíveis."} />
       ) : (
         <ul className="py-2">
-          {data!.map((p) => (
+          {users.map((p) => (
             <li key={p.id}>
-              <button onClick={() => open(p.id)} disabled={!!opening} className="flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-muted">
+              <Button variant="ghost" onClick={() => open(p.id)} disabled={!!opening} className="flex h-auto w-full justify-start gap-4 rounded-none px-5 py-3 text-left hover:bg-muted">
                 <ZenAvatar path={p.avatar_url} name={p.full_name} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{p.full_name}</div>
+                  <div className="truncate font-semibold">{p.full_name || "Utilizador ZenChat"}</div>
                   <div className="truncate text-sm text-muted-foreground">
                     {p.username ? `@${p.username}` : ""}
                     {p.username && p.city ? " · " : ""}
@@ -105,11 +121,14 @@ function NewConversation() {
                   </div>
                 </div>
                 {opening === p.id && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
+      <div ref={sentinel} className="flex justify-center py-3">
+        {hasNextPage && <Button variant="ghost" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? <Loader2 className="animate-spin" /> : "Carregar mais"}</Button>}
+      </div>
     </div>
   );
 }

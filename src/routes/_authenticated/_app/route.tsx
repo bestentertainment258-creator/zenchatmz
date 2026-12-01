@@ -34,8 +34,8 @@ function AppLayout() {
 
   return (
     <OnlineProvider userId={me.user.id} visible={me.settings?.show_online ?? true}>
-      <div className="mx-auto flex min-h-dvh max-w-2xl flex-col bg-background md:border-x">
-        <main className={cn("flex-1", !inChat && "pb-24")}>
+      <div className={cn("mx-auto flex max-w-2xl flex-col bg-background md:border-x", inChat ? "h-dvh overflow-hidden" : "min-h-dvh")}>
+        <main className={cn("min-h-0 flex-1", !inChat && "pb-24")}>
           <Outlet />
         </main>
         {!inChat && (
