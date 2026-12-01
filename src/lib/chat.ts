@@ -1,10 +1,32 @@
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fileExt, randomId, type Message } from "./zen";
 
 export type MessageKind = "text" | "image" | "video" | "file" | "audio";
 export type Tick = "pending" | "sent" | "delivered" | "read";
+
+type HistoryCursor = { created_at: string; id: string } | null;
+export const historyQuery = (conversationId: string) => infiniteQueryOptions({
+  queryKey: ["messages", conversationId, "history"],
+  initialPageParam: null as HistoryCursor,
+  queryFn: async ({ pageParam }): Promise<Message[]> => {
+    let query = supabase.from("messages")
+      .select("*, message_attachments(*), message_reactions(*)")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(100);
+    if (pageParam) query = query.or(`created_at.lt.${pageParam.created_at},and(created_at.eq.${pageParam.created_at},id.lt.${pageParam.id})`);
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []) as Message[];
+  },
+  getNextPageParam: (last): HistoryCursor | undefined => {
+    const oldest = last.at(-1);
+    return last.length === 100 && oldest ? { created_at: oldest.created_at, id: oldest.id } : undefined;
+  },
+});
 
 export const messagesQuery = (conversationId: string) =>
   queryOptions({

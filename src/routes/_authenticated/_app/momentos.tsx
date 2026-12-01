@@ -12,7 +12,7 @@ import { MomentComposer } from "@/components/zen/moments/MomentComposer";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/momentos")({
-  head: () => ({ meta: [{ title: "Momentos — ZenChat" }, { name: "description", content: "Momentos de todos no ZenChat, durante 24 horas." }] }),
+  head: () => ({ meta: [{ title: "Momentos — ZenChat" }, { name: "description", content: "Momentos de todos no ZenChat, durante 24 horas." }, { property: "og:title", content: "Momentos — ZenChat" }, { property: "og:description", content: "Momentos de todos no ZenChat, durante 24 horas." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: MomentsPage,
 });
 

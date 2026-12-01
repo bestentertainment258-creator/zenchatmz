@@ -55,6 +55,10 @@ export const Route = createFileRoute("/_authenticated/_app/definicoes")({
     meta: [
       { title: "Definições — ZenChat" },
       { name: "description", content: "Perfil, privacidade, tema, notificações e conta no ZenChat." },
+      { property: "og:title", content: "Definições — ZenChat" },
+      { property: "og:description", content: "Perfil, privacidade, tema, notificações e conta no ZenChat." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,

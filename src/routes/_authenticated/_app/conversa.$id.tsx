@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { useMe, useProfile, errorText, randomId, type Message } from "@/lib/zen"
 import { useIsOnline } from "@/lib/online";
 import { dayLabel, lastSeen } from "@/lib/time";
 import {
-  messagesQuery,
+  historyQuery,
   peersQuery,
   membershipQuery,
   blockedByMeQuery,
@@ -78,7 +78,8 @@ function ChatPage() {
   });
   const otherId = members?.find((u) => u !== myId) ?? null;
   const { data: other } = useProfile(otherId);
-  const { data: messages, isLoading } = useQuery(messagesQuery(id));
+  const { data: history, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery(historyQuery(id));
+  const messages = useMemo(() => history?.pages.flat().reverse(), [history]);
   const { data: peers } = useQuery(peersQuery(id));
   const { data: membership } = useQuery(membershipQuery(id, me?.user.id));
   const { data: blockedByMe } = useQuery(blockedByMeQuery(otherId));
@@ -122,6 +123,7 @@ function ChatPage() {
   const atBottom = useRef(true);
   const forceBottom = useRef(false);
   const lastMessage = useRef<string | undefined>(undefined);
+  const prependAnchor = useRef<{ height: number; top: number } | null>(null);
   const [below, setBelow] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
   const latestId = messages?.at(-1)?.id;
@@ -138,6 +140,7 @@ function ChatPage() {
     first.current = true;
     atBottom.current = true;
     lastMessage.current = undefined;
+    prependAnchor.current = null;
     setBelow(false);
     setNewBelow(false);
   }, [id]);
@@ -145,7 +148,10 @@ function ChatPage() {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || isLoading) return;
-    if (shouldFollowMessages(first.current, atBottom.current, forceBottom.current)) {
+    if (prependAnchor.current && !isFetchingNextPage && !forceBottom.current) {
+      el.scrollTop = prependAnchor.current.top + el.scrollHeight - prependAnchor.current.height;
+      prependAnchor.current = null;
+    } else if (shouldFollowMessages(first.current, atBottom.current, forceBottom.current)) {
       scrollToLatest();
       first.current = false;
       forceBottom.current = false;
@@ -154,7 +160,14 @@ function ChatPage() {
       setNewBelow(true);
     }
     lastMessage.current = latestId;
-  }, [id, messages, latestId, isLoading, visiblePending.length, uploads, typingIds.length, scrollToLatest]);
+  }, [id, messages, latestId, isLoading, isFetchingNextPage, visiblePending.length, uploads, typingIds.length, scrollToLatest]);
+
+  const loadOlder = () => {
+    const el = scroller.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+    prependAnchor.current = { height: el.scrollHeight, top: el.scrollTop };
+    void fetchNextPage();
+  };
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -334,8 +347,10 @@ function ChatPage() {
         atBottom.current = isAtChatBottom(el.scrollTop, el.scrollHeight, el.clientHeight);
         setBelow(!atBottom.current);
         if (atBottom.current) setNewBelow(false);
+        if (el.scrollTop < 80 && !first.current && !isFetchNextPageError) loadOlder();
       }} className="h-full overflow-y-auto overscroll-contain py-3">
         <div ref={contentRef}>
+        {hasNextPage && <div className="flex justify-center pb-2"><Button variant="ghost" size="sm" disabled={isFetchingNextPage} onClick={loadOlder}>{isFetchingNextPage ? <Loader2 className="animate-spin" /> : isFetchNextPageError ? "Tentar carregar novamente" : "Mensagens anteriores"}</Button></div>}
         {isLoading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />

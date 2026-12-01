@@ -11,7 +11,7 @@ import { useMe, errorText } from "@/lib/zen";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/novo-grupo")({
-  head: () => ({ meta: [{ title: "Novo grupo — ZenChat" }, { name: "description", content: "Crie um grupo no ZenChat." }] }),
+  head: () => ({ meta: [{ title: "Novo grupo — ZenChat" }, { name: "description", content: "Crie um grupo no ZenChat." }, { property: "og:title", content: "Novo grupo — ZenChat" }, { property: "og:description", content: "Crie um grupo no ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: NewGroup,
 });
 

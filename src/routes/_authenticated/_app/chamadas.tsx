@@ -3,7 +3,7 @@ import { Phone, Video, Users, History } from "lucide-react";
 import { PageHeader } from "@/components/zen/PageHeader";
 
 export const Route = createFileRoute("/_authenticated/_app/chamadas")({
-  head: () => ({ meta: [{ title: "Chamadas — ZenChat" }, { name: "description", content: "Chamadas de voz e vídeo no ZenChat." }] }),
+  head: () => ({ meta: [{ title: "Chamadas — ZenChat" }, { name: "description", content: "Chamadas de voz e vídeo no ZenChat." }, { property: "og:title", content: "Chamadas — ZenChat" }, { property: "og:description", content: "Chamadas de voz e vídeo no ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CallsPage,
 });
 

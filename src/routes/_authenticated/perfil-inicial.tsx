@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/perfil-inicial")({
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (me?.profile?.onboarded) throw redirect({ to: "/conversas" });
   },
-  head: () => ({ meta: [{ title: "Completar Perfil — ZenChat" }, { name: "description", content: "Complete o seu perfil ZenChat." }] }),
+  head: () => ({ meta: [{ title: "Completar Perfil — ZenChat" }, { name: "description", content: "Complete o seu perfil ZenChat." }, { property: "og:title", content: "Completar Perfil — ZenChat" }, { property: "og:description", content: "Complete o seu perfil ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ProfileSetup,
 });
 

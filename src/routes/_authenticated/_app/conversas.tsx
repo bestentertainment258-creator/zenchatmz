@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { ConversationRow } from "@/lib/conversations";
 
 export const Route = createFileRoute("/_authenticated/_app/conversas")({
-  head: () => ({ meta: [{ title: "Conversas — ZenChat" }, { name: "description", content: "As suas conversas no ZenChat." }] }),
+  head: () => ({ meta: [{ title: "Conversas — ZenChat" }, { name: "description", content: "As suas conversas no ZenChat." }, { property: "og:title", content: "Conversas — ZenChat" }, { property: "og:description", content: "As suas conversas no ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ConversationsPage,
 });
 
