@@ -1,5 +1,11 @@
 # ZenChat roadmap
 
+## Google sign-in
+- [x] Enable Google account selection from “Continuar com e-mail”, preserving email/password alternatives and existing profiles
+- [x] Persistent Google session, safe sign-out and account switching
+- [x] Verify mobile/desktop controls and automated Google/session tests
+- [ ] Complete real Google sign-in and account switching — blocked: requires the user's Google confirmation in preview or the published app; localhost has no OAuth broker
+
 ## Current chat improvements
 - [ ] Fixed chat header/composer with keyboard and safe-area support
 - [ ] Open at newest messages; follow new messages only at bottom; jump-to-latest control

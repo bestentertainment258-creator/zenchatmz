@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AuthShell, FormError, NightField } from "@/components/zen/AuthShell";
 import { applyPendingKeepChoice, rememberKeepChoice, setKeepSignedIn } from "@/lib/session-pref";
 import { validateEmail, validatePassword } from "@/lib/validation";
+import { signInWithGoogle } from "@/lib/google-auth";
+import { GoogleMark } from "@/components/zen/GoogleMark";
 
 type Mode = "email" | "entrar" | "registo";
 
@@ -17,7 +19,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — ZenChat" },
-      { name: "description", content: "Entre no ZenChat com o seu email: receba um link e entre diretamente." },
+      { name: "description", content: "Entre no ZenChat com Google, link por email ou palavra-passe." },
       { property: "og:title", content: "Entrar — ZenChat" },
       { property: "og:description", content: "Entre ou crie a sua conta ZenChat." },
       { property: "og:type", content: "website" },
@@ -35,8 +37,8 @@ function AuthPage() {
   // Already signed in (same browser or the email link was opened): go straight in.
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!alive || !data.session) return;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!alive || !data.user) return;
       applyPendingKeepChoice(true);
       navigate({ to: "/conversas", replace: true });
     });
@@ -221,6 +223,20 @@ function EmailSignIn({ onPassword }: { onPassword: () => void }) {
   const [cooldown, setCooldown] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const continueWithGoogle = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      if (await signInWithGoogle()) {
+        await navigate({ to: "/conversas", replace: true });
+      }
+    } catch {
+      setError("Não foi possível entrar com Google. Tente novamente ou use um link por email.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     if (step === "email") inputRef.current?.focus();
   }, [step]);
@@ -306,8 +322,12 @@ function EmailSignIn({ onPassword }: { onPassword: () => void }) {
   if (step === "choose") {
     return (
       <AuthShell>
-        <Button variant="brand" size="xl" className="w-full" onClick={() => setStep("email")}>
-          <Mail className="!size-5" /> Continuar com e-mail
+        <Button variant="outline" size="xl" className="google-sign-in w-full gap-2.5 border-google-border bg-google-button px-3 text-sm font-medium text-google-label hover:bg-google-button hover:text-google-label" onClick={continueWithGoogle} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : <GoogleMark />} Continuar com e-mail
+        </Button>
+        <FormError>{error}</FormError>
+        <Button variant="night" size="xl" className="mt-3 w-full" onClick={() => setStep("email")} disabled={busy}>
+          <Mail className="!size-5" /> Receber link por e-mail
         </Button>
         <div className="my-5 text-center text-xs uppercase tracking-widest opacity-50">ou</div>
         <Button variant="night" size="xl" className="w-full" onClick={onPassword}>

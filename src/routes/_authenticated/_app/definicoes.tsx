@@ -18,6 +18,7 @@ import {
   UserCircle,
   UserX,
   KeyRound,
+  UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -73,6 +74,7 @@ function SettingsPage() {
   const deleteAccount = useServerFn(deleteMyAccount);
   const [panel, setPanel] = useState<PanelId | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [switchAccount, setSwitchAccount] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,9 +85,16 @@ function SettingsPage() {
 
   const signOut = async () => {
     setBusy(true);
-    await supabase.auth.signOut();
-    qc.clear();
-    navigate({ to: "/auth", replace: true });
+    try {
+      await qc.cancelQueries();
+      qc.clear();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      await navigate({ to: "/auth", replace: true });
+    } catch (e) {
+      toast.error(errorText(e));
+      setBusy(false);
+    }
   };
 
   const removeAccount = async () => {
@@ -137,7 +146,8 @@ function SettingsPage() {
         </Section>
 
         <Section title="Sessão">
-          <Row icon={<LogOut />} label="Terminar sessão" onClick={() => setConfirmLogout(true)} />
+          <Row icon={<UsersRound />} label="Trocar de conta" onClick={() => { setSwitchAccount(true); setConfirmLogout(true); }} />
+          <Row icon={<LogOut />} label="Terminar sessão" onClick={() => { setSwitchAccount(false); setConfirmLogout(true); }} />
           <Row icon={<Trash2 />} label="Eliminar conta" danger onClick={() => { setDeleteText(""); setConfirmDelete(true); }} />
         </Section>
 
@@ -159,13 +169,13 @@ function SettingsPage() {
       <AlertDialog open={confirmLogout} onOpenChange={setConfirmLogout}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Terminar sessão?</AlertDialogTitle>
-            <AlertDialogDescription>Terá de entrar novamente com o seu email e palavra-passe.</AlertDialogDescription>
+            <AlertDialogTitle>{switchAccount ? "Trocar de conta?" : "Terminar sessão?"}</AlertDialogTitle>
+            <AlertDialogDescription>{switchAccount ? "A sessão atual será terminada. Depois poderá escolher outra conta Google ou entrar por email." : "Poderá voltar a entrar com Google, link por email ou palavra-passe."}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <Button variant="brand" onClick={signOut} disabled={busy}>
-              {busy && <Loader2 className="animate-spin" />} Terminar sessão
+              {busy && <Loader2 className="animate-spin" />} {switchAccount ? "Trocar de conta" : "Terminar sessão"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

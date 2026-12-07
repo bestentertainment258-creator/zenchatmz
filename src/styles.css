@@ -55,6 +55,9 @@
   --color-chat-wall: var(--chat-wall);
   --color-online: var(--online);
   --color-surface: var(--surface);
+  --color-google-button: #131314;
+  --color-google-label: #E3E3E3;
+  --color-google-border: #8E918F;
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -302,4 +305,8 @@
 
 #lovable-badge {
   display: none !important;
+}
+
+.google-sign-in {
+  font-family: "Google Sans", var(--font-sans);
 }

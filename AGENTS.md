@@ -34,3 +34,4 @@ use the editor.
 - Installing as a PWA is optional: never gate routes on standalone mode. The service worker (vite-plugin-pwa `generateSW`, `/sw.js`) is registered only by `src/lib/sw-register.ts`, which refuses dev, iframes and Lovable preview hosts — why: stale workers in preview break the editor.
 - Chat uses a fixed visual-viewport shell with non-shrinking header/composer and one central scroller; track proximity before content changes to preserve history reading when messages arrive.
 - New-conversation discovery paginates public profile fields through the authenticated browser client, preserving database visibility rules and never exposing private account fields.
+- Google OAuth uses the generated Lovable broker from a user click, returning to the public origin and validating the user before navigation; auth owns identity linking and signup, preventing client-side email lookups or duplicate profile creation.
