@@ -36,6 +36,20 @@
       "when": 1795119979758,
       "tag": "0004_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796620910093,
+      "tag": "0005_secure_private_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796620921576,
+      "tag": "0006_index_call_conversation",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ export type Database = {
           blocker_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -47,6 +48,74 @@ export type Database = {
           },
         ]
       }
+      calls: {
+        Row: {
+          accepted_at: string | null
+          callee_id: string
+          callee_ping: string
+          caller_id: string
+          caller_ping: string
+          conversation_id: string
+          created_at: string
+          ended_at: string | null
+          expires_at: string
+          id: string
+          kind: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          callee_id: string
+          callee_ping?: string
+          caller_id: string
+          caller_ping?: string
+          conversation_id: string
+          created_at?: string
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          kind: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          callee_id?: string
+          callee_ping?: string
+          caller_id?: string
+          caller_ping?: string
+          conversation_id?: string
+          created_at?: string
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          kind?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calls_callee_id_fkey"
+            columns: ["callee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calls_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calls_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_members: {
         Row: {
           archived: boolean
@@ -58,6 +127,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           conversation_id: string
@@ -109,6 +179,7 @@ export type Database = {
           only_admins_send: boolean
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -156,6 +227,7 @@ export type Database = {
           size_bytes: number
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number | null
@@ -193,6 +265,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -235,6 +308,7 @@ export type Database = {
           reply_to_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           conversation_id: string
@@ -290,6 +364,7 @@ export type Database = {
           moment_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -325,6 +400,7 @@ export type Database = {
           viewed_at: string
           viewer_id: string
         }
+        ComputedFields: never
         Insert: {
           moment_id: string
           viewed_at?: string
@@ -364,6 +440,7 @@ export type Database = {
           media_path: string | null
           text_content: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           background?: string
@@ -405,6 +482,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calls?: boolean
           groups?: boolean
@@ -439,6 +517,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           email?: string
@@ -476,6 +555,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string
@@ -513,6 +593,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contact_sync_enabled?: boolean
           dark_mode?: boolean
@@ -578,7 +659,31 @@ export type Database = {
       delete_group: { Args: { conv: string }; Returns: undefined }
       display_name: { Args: { uid: string }; Returns: string }
       dm_partner: { Args: { conv: string; uid: string }; Returns: string }
-      email_confirmed: { Args: never; Returns: boolean }
+      email_confirmed: { Args: Record<PropertyKey, never>; Returns: boolean }
+      expire_my_calls: { Args: Record<PropertyKey, never>; Returns: undefined }
+      finish_call: {
+        Args: { p_call: string }
+        Returns: {
+          accepted_at: string | null
+          callee_id: string
+          callee_ping: string
+          caller_id: string
+          caller_ping: string
+          conversation_id: string
+          created_at: string
+          ended_at: string | null
+          expires_at: string
+          id: string
+          kind: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calls"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       get_or_create_dm: { Args: { other: string }; Returns: string }
       group_members: {
         Args: { conv: string }
@@ -598,9 +703,9 @@ export type Database = {
       is_group_admin: { Args: { conv: string; uid: string }; Returns: boolean }
       is_member: { Args: { conv: string; uid: string }; Returns: boolean }
       leave_group: { Args: { conv: string }; Returns: undefined }
-      mark_delivered: { Args: never; Returns: undefined }
+      mark_delivered: { Args: Record<PropertyKey, never>; Returns: undefined }
       my_blocked_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           blocked_at: string
@@ -609,7 +714,7 @@ export type Database = {
         }[]
       }
       my_conversations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           archived: boolean
           conversation_id: string
@@ -626,10 +731,34 @@ export type Database = {
           unread_count: number
         }[]
       }
+      ping_call: { Args: { p_call: string }; Returns: undefined }
       record_moment_view: { Args: { p_moment: string }; Returns: undefined }
       remove_group_member: {
         Args: { conv: string; uid: string }
         Returns: undefined
+      }
+      respond_call: {
+        Args: { p_accept: boolean; p_call: string }
+        Returns: {
+          accepted_at: string | null
+          callee_id: string
+          callee_ping: string
+          caller_id: string
+          caller_ping: string
+          conversation_id: string
+          created_at: string
+          ended_at: string | null
+          expires_at: string
+          id: string
+          kind: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calls"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_group_admin: {
         Args: { conv: string; make_admin: boolean; uid: string }
@@ -643,7 +772,30 @@ export type Database = {
         }
         Returns: undefined
       }
-      touch_last_seen: { Args: never; Returns: undefined }
+      start_call: {
+        Args: { p_conversation: string; p_kind: string }
+        Returns: {
+          accepted_at: string | null
+          callee_id: string
+          callee_ping: string
+          caller_id: string
+          caller_ping: string
+          conversation_id: string
+          created_at: string
+          ended_at: string | null
+          expires_at: string
+          id: string
+          kind: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calls"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
       update_group_info: {
         Args: {
           conv: string

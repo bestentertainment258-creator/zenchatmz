@@ -21,3 +21,11 @@
 - [ ] Calls via LiveKit — blocked: needs LiveKit account keys from the user
 - [ ] Push notifications via Firebase — blocked: needs Firebase connection from the user
 - [ ] Offline support (published app only)
+
+## Real voice and video calls
+- [ ] Secure call sessions and participant-only history/signaling
+- [ ] LiveKit audio/video, incoming calls, controls and minimization
+- [ ] Connection adaptation and recovery
+- [ ] Configure LiveKit service — requires external credentials
+- [ ] Background push — requires Firebase connection; native APNs requires a native app
+- [ ] Verify two-device calls on Android and iPhone — requires devices and configured service

@@ -1,0 +1,1 @@
+CREATE INDEX calls_conversation_idx ON public.calls(conversation_id);
