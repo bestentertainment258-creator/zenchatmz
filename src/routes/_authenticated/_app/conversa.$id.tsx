@@ -30,6 +30,8 @@ import { UserProfileSheet } from "@/components/zen/UserProfileSheet";
 import { Button } from "@/components/ui/button";
 import { useChatViewport } from "@/hooks/use-chat-viewport";
 import { isAtChatBottom, shouldFollowMessages } from "@/lib/chat-scroll";
+import { useCalls } from "@/components/zen/calls/CallProvider";
+import { canStartPrivateCall } from "@/lib/call-controls";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
   DropdownMenu,
@@ -67,6 +69,7 @@ function ChatPage() {
   const { data: me } = useMe();
   const myId = me?.user.id ?? "";
   const viewportRef = useChatViewport();
+  const calls = useCalls();
 
   const { data: members } = useQuery({
     queryKey: ["conv-members", id],
@@ -309,8 +312,8 @@ function ChatPage() {
               <span className="block truncate text-xs text-navy-foreground/70">{blockedByMe ? "Bloqueado" : status}</span>
             </span>
           </button>
-          <Button variant="ghost" size="icon" title="Chamada de voz" aria-label="Chamada de voz" className="shrink-0 rounded-full text-navy-foreground hover:bg-navy-foreground/10" onClick={() => toast.info("As chamadas de voz ainda não estão disponíveis.")}><Phone /></Button>
-          <Button variant="ghost" size="icon" title="Videochamada" aria-label="Videochamada" className="shrink-0 rounded-full text-navy-foreground hover:bg-navy-foreground/10" onClick={() => toast.info("As videochamadas ainda não estão disponíveis.")}><Video /></Button>
+          <Button variant="ghost" size="icon" title="Chamada de voz" aria-label="Chamada de voz" disabled={calls.busy || !canStartPrivateCall(members?.length ?? 0, Boolean(blockedByMe), calls.active)} className="shrink-0 rounded-full text-navy-foreground hover:bg-navy-foreground/10" onClick={() => void calls.start(id, "voice")}><Phone /></Button>
+          <Button variant="ghost" size="icon" title="Videochamada" aria-label="Videochamada" disabled={calls.busy || !canStartPrivateCall(members?.length ?? 0, Boolean(blockedByMe), calls.active)} className="shrink-0 rounded-full text-navy-foreground hover:bg-navy-foreground/10" onClick={() => void calls.start(id, "video")}><Video /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button aria-label="Mais opções" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-navy-foreground/10">

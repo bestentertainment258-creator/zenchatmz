@@ -35,3 +35,4 @@ use the editor.
 - Chat uses a fixed visual-viewport shell with non-shrinking header/composer and one central scroller; track proximity before content changes to preserve history reading when messages arrive.
 - New-conversation discovery paginates public profile fields through the authenticated browser client, preserving database visibility rules and never exposing private account fields.
 - Google OAuth uses the generated Lovable broker from a user click, returning to the public origin and validating the user before navigation; auth owns identity linking and signup, preventing client-side email lookups or duplicate profile creation.
+- Private calls use one app-level CallProvider with participant-scoped private doorbells and polling fallback; keep the LiveKit room mounted when minimized so navigation never interrupts media, and mint room tokens only through authenticated server functions.

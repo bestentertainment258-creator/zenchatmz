@@ -5,6 +5,7 @@ import { meQuery, useMe } from "@/lib/zen";
 import { OnlineProvider } from "@/lib/online";
 import { applyTheme, type ThemeId } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { CallProvider } from "@/components/zen/calls/CallProvider";
 
 export const Route = createFileRoute("/_authenticated/_app")({
   beforeLoad: async ({ context }) => {
@@ -34,6 +35,7 @@ function AppLayout() {
 
   return (
     <OnlineProvider userId={me.user.id} visible={me.settings?.show_online ?? true}>
+      <CallProvider userId={me.user.id}>
       <div className={cn("mx-auto flex max-w-2xl flex-col bg-background md:border-x", inChat ? "h-dvh overflow-hidden" : "min-h-dvh")}>
         <main className={cn("min-h-0 flex-1", !inChat && "pb-24")}>
           <Outlet />
@@ -63,6 +65,7 @@ function AppLayout() {
           </nav>
         )}
       </div>
+      </CallProvider>
     </OnlineProvider>
   );
 }
