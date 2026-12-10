@@ -18,7 +18,7 @@
 - [x] Definições (profile, private info, password, privacy, notifications prefs, blocked, theme, storage, help, logout, delete account)
 - [ ] Groups (create, photo, description, participants, admins, permissions, leave, delete)
 - [ ] Contact discovery with explicit permission
-- [ ] Calls via LiveKit — blocked: needs LiveKit account keys from the user
+- [ ] Calls via LiveKit — credentials verified; call interface and end-to-end verification still pending
 - [ ] Push notifications via Firebase — blocked: needs Firebase connection from the user
 - [ ] Offline support (published app only)
 
@@ -26,6 +26,6 @@
 - [ ] Secure call sessions and participant-only history/signaling
 - [ ] LiveKit audio/video, incoming calls, controls and minimization
 - [ ] Connection adaptation and recovery
-- [ ] Configure LiveKit service — requires external credentials
+- [x] Configure LiveKit service — credentials saved securely and authenticated connection verified
 - [ ] Background push — requires Firebase connection; native APNs requires a native app
 - [ ] Verify two-device calls on Android and iPhone — requires devices and configured service
