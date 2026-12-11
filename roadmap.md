@@ -1,5 +1,10 @@
 # ZenChat roadmap
 
+## Call interface redesign
+- [ ] Full-screen remote video, draggable local preview and translucent controls
+- [ ] Premium audio/incoming screens, auto-hiding controls and safe-area/landscape support
+- [ ] Verify presentation interactions and existing call regression tests without changing backend
+
 ## Google sign-in
 - [x] Enable Google account selection from “Continuar com e-mail”, preserving email/password alternatives and existing profiles
 - [x] Persistent Google session, safe sign-out and account switching

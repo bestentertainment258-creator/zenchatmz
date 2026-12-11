@@ -36,3 +36,4 @@ use the editor.
 - New-conversation discovery paginates public profile fields through the authenticated browser client, preserving database visibility rules and never exposing private account fields.
 - Google OAuth uses the generated Lovable broker from a user click, returning to the public origin and validating the user before navigation; auth owns identity linking and signup, preventing client-side email lookups or duplicate profile creation.
 - Private calls use one app-level CallProvider with participant-scoped private doorbells and polling fallback; keep the LiveKit room mounted when minimized so navigation never interrupts media, and mint room tokens only through authenticated server functions.
+- Call presentation stays in CallOverlay/CallMedia with isolated idle and preview-position helpers; keep visual changes independent of signaling and room lifecycle to preserve live calls.

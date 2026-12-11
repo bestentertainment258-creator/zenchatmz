@@ -125,6 +125,13 @@
   --gradient-ring: conic-gradient(from 180deg, var(--brand-from), var(--brand-to), var(--brand-from));
   --shadow-brand: 0 12px 30px -10px color-mix(in oklab, var(--brand-from) 55%, transparent);
   --shadow-card: 0 6px 24px -12px color-mix(in oklab, var(--navy) 25%, transparent);
+  --call-glass: color-mix(in oklab, var(--navy) 68%, transparent);
+  --call-glass-line: color-mix(in oklab, var(--navy-foreground) 18%, transparent);
+  --call-tool: color-mix(in oklab, var(--navy-foreground) 10%, transparent);
+  --call-shadow: 0 16px 60px color-mix(in oklab, var(--navy) 55%, transparent);
+  --call-atmosphere: linear-gradient(135deg, var(--navy), color-mix(in oklab, var(--zen-violet) 52%, var(--navy)), color-mix(in oklab, var(--zen-blue) 35%, var(--navy)), var(--navy));
+  --call-top-shade: linear-gradient(to bottom, color-mix(in oklab, var(--navy) 85%, transparent), transparent);
+  --call-bottom-shade: linear-gradient(to top, color-mix(in oklab, var(--navy) 88%, transparent), transparent);
 
   --chart-1: var(--brand-from);
   --chart-2: var(--brand-to);
@@ -309,4 +316,74 @@
 
 .google-sign-in {
   font-family: "Google Sans", var(--font-sans);
+}
+
+/* Call-only presentation. Remote media remains full bleed and the room stays mounted. */
+.zen-call-stage { height: 100dvh; isolation: isolate; background: var(--navy); }
+.zen-call-atmosphere { background: var(--call-atmosphere); background-size: 250% 250%; animation: zen-call-atmosphere 18s ease-in-out infinite; }
+.zen-call-header { position: absolute; inset: 0 0 auto; z-index: 20; padding: calc(env(safe-area-inset-top, 0px) + 20px) 24px 60px; background: var(--call-top-shade); }
+.zen-call-header h2, .zen-call-identity h2 { letter-spacing: 0; }
+.zen-call-glass { background: var(--call-glass); border: 1px solid var(--call-glass-line); backdrop-filter: blur(20px) saturate(130%); box-shadow: var(--call-shadow); }
+.zen-call-chrome { transition: opacity 280ms ease, visibility 280ms ease; }
+.zen-call-chrome[data-visible="false"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.zen-call-footer { position: absolute; inset: auto 0 0; z-index: 20; padding: 64px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); background: var(--call-bottom-shade); }
+.zen-call-footer > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+.zen-call-controls { display: flex; justify-content: space-evenly; align-items: center; gap: 8px; padding: 18px 12px 14px; border-radius: 28px; background: var(--call-glass); border: 1px solid var(--call-glass-line); backdrop-filter: blur(24px) saturate(140%); box-shadow: var(--call-shadow); }
+.zen-call-control { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 9px; }
+.zen-call-control > span { font-size: 11px; white-space: nowrap; color: color-mix(in oklab, var(--navy-foreground) 80%, transparent); }
+.zen-call-tool { width: 56px; height: 56px; border-radius: 20px; border-color: var(--call-glass-line); background: var(--call-tool); transition: transform 180ms ease, background 180ms ease; }
+.zen-call-tool svg { width: 24px; height: 24px; }
+.zen-call-tool:hover { transform: translateY(-2px); background: color-mix(in oklab, var(--navy-foreground) 20%, transparent); }
+.zen-call-tool[aria-pressed="true"] { background: var(--navy-foreground); color: var(--navy); border-color: var(--navy-foreground); }
+.zen-call-tool:active { transform: scale(0.94); }
+.zen-call-end { background: var(--destructive); border-radius: 50%; border: 4px solid color-mix(in oklab, var(--destructive) 35%, transparent); box-shadow: 0 0 0 6px color-mix(in oklab, var(--destructive) 14%, transparent); }
+.zen-call-end:hover { background: var(--destructive); filter: brightness(1.12); }
+.zen-call-answer { background: var(--online); color: var(--navy); box-shadow: 0 0 0 8px color-mix(in oklab, var(--online) 14%, transparent); }
+.zen-call-preview { top: calc(env(safe-area-inset-top, 0px) + 158px); right: 24px; width: 132px; aspect-ratio: 3 / 4; border: 2px solid var(--call-glass-line); border-radius: 20px; box-shadow: var(--call-shadow); touch-action: none; cursor: grab; }
+.zen-call-preview:active { cursor: grabbing; }
+.zen-call-preview:focus-visible { outline: 2px solid var(--navy-foreground); outline-offset: 4px; }
+.zen-call-preview-label { background: var(--call-bottom-shade); pointer-events: none; }
+.zen-call-identity { padding-bottom: 130px; padding-top: 100px; }
+.zen-call-portrait { padding: 7px; border-radius: 50%; border: 1px solid var(--call-glass-line); box-shadow: 0 0 0 18px color-mix(in oklab, var(--zen-purple) 10%, transparent), 0 0 0 36px color-mix(in oklab, var(--zen-blue) 6%, transparent), var(--call-shadow); }
+.zen-call-ringing-footer { position: absolute; inset: auto 0 0; padding: 20px 24px calc(env(safe-area-inset-bottom, 0px) + 48px); background: var(--call-bottom-shade); }
+.zen-call-wave span { width: 4px; height: 10px; border-radius: 4px; background: var(--navy-foreground); animation: zen-call-wave 1.2s ease-in-out infinite; }
+.zen-call-wave span:nth-child(2), .zen-call-wave span:nth-child(4) { animation-delay: 150ms; }
+.zen-call-wave span:nth-child(3) { animation-delay: 300ms; }
+@keyframes zen-call-atmosphere { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes zen-call-wave { 0%, 100% { transform: scaleY(0.7); opacity: 0.4; } 50% { transform: scaleY(2); opacity: 0.9; } }
+@media (max-width: 480px) {
+  .zen-call-header { padding-left: 18px; padding-right: 18px; }
+  .zen-call-footer { padding-left: 10px; padding-right: 10px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  .zen-call-controls { gap: 3px; padding: 16px 6px 12px; border-radius: 24px; }
+  .zen-call-tool { width: 44px; height: 44px; border-radius: 16px; }
+  .zen-call-tool svg { width: 20px; height: 20px; }
+  .zen-call-end { border-radius: 50%; }
+  .zen-call-control > span { font-size: 9px; }
+  .zen-call-preview { width: 104px; right: 18px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .zen-call-header { padding: calc(env(safe-area-inset-top, 0px) + 12px) max(20px, env(safe-area-inset-right, 0px)) 24px max(20px, env(safe-area-inset-left, 0px)); }
+  .zen-call-header > div:nth-child(2) { margin-top: 8px; }
+  .zen-call-header > div:nth-child(2) > div:first-child { width: 36px; height: 36px; }
+  .zen-call-header h2 { font-size: 16px; }
+  .zen-call-header p { font-size: 11px; }
+  .zen-call-preview { top: 76px; right: max(24px, env(safe-area-inset-right, 0px)); width: 88px; }
+  .zen-call-footer { padding: 24px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
+  .zen-call-footer > div:first-child { position: absolute; bottom: 110px; left: max(24px, env(safe-area-inset-left, 0px)); margin-bottom: 0; }
+  .zen-call-controls { max-width: 560px; padding: 10px; }
+  .zen-call-tool { width: 40px; height: 40px; border-radius: 14px; }
+  .zen-call-end { border-radius: 50%; }
+  .zen-call-tool svg { width: 20px; height: 20px; }
+  .zen-call-control { gap: 5px; }
+  .zen-call-identity { padding: 60px 210px 80px 24px; }
+  .zen-call-portrait > div { width: 88px; height: 88px; }
+  .zen-call-identity h2 { margin-top: 16px; font-size: 22px; }
+  .zen-call-identity p, .zen-call-identity .zen-call-wave { margin-top: 8px; }
+  .zen-call-ringing-footer { left: auto; width: 210px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); background: none; }
+  .zen-call-ringing-footer > div:last-child { gap: 24px; }
+  .zen-call-ringing-footer > div:first-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zen-call-atmosphere, .zen-call-wave span { animation: none; }
+  .zen-call-chrome, .zen-call-tool { transition: none; }
 }
