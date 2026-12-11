@@ -107,6 +107,6 @@ describe("Call presentation behaviour", () => {
     expect(fullscreen).toHaveBeenCalledOnce();
     await waitFor(() => expect(media.join).toHaveBeenCalledOnce());
     expect(media.disconnect).not.toHaveBeenCalled();
-    delete HTMLElement.prototype.requestFullscreen;
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
   });
 });
