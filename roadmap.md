@@ -1,5 +1,11 @@
 # ZenChat roadmap
 
+## Advanced message interactions
+- [ ] Tap, double tap, swipe reply and long press/right-click without changing chat layout
+- [ ] Floating reactions, contextual actions, reply navigation and delivery/read information
+- [ ] Persist shared pins and synchronize message actions with participant-only updates
+- [ ] Run gesture/permission regressions and verify the signed-in chat flow
+
 ## Call interface redesign
 - [ ] Full-screen remote video, draggable local preview and translucent controls
 - [ ] Premium audio/incoming screens, auto-hiding controls and safe-area/landscape support
