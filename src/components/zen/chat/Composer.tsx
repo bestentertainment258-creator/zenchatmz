@@ -17,6 +17,7 @@ export interface ComposerProps {
   onSendFiles: (files: File[]) => void;
   onSendVoice: (blob: Blob, seconds: number) => void;
   onTyping: (stop?: boolean) => void;
+  onJumpTo?: (id: string) => void;
 }
 
 export function Composer(p: ComposerProps) {
@@ -104,10 +105,10 @@ export function Composer(p: ComposerProps) {
       {context && (
         <div className="flex items-center gap-3 border-b px-4 py-2">
           {p.editing ? <Pencil className="h-4 w-4 text-primary" /> : <Reply className="h-4 w-4 text-primary" />}
-          <div className="min-w-0 flex-1 border-l-4 border-primary pl-2 text-sm">
+          <Button variant="ghost" disabled={!!p.editing} onClick={() => p.replyTo && p.onJumpTo?.(p.replyTo.id)} className="h-auto min-w-0 flex-1 flex-col items-start gap-0 whitespace-normal rounded-none border-l-4 border-primary pl-2 text-left text-sm disabled:opacity-100" aria-label="Ver mensagem original">
             <div className="font-semibold text-primary">{p.editing ? "Editar mensagem" : p.replyName}</div>
-            <div className="truncate text-muted-foreground">{previewText(context.kind, context.body, !!context.deleted_at)}</div>
-          </div>
+            <div className="w-full truncate text-muted-foreground">{previewText(context.kind, context.body, !!context.deleted_at)}</div>
+          </Button>
           <button
             type="button"
             aria-label="Cancelar"

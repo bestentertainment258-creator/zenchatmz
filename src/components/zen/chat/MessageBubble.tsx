@@ -1,4 +1,9 @@
-import { Check, CheckCheck, Clock, Forward, Ban, Loader2 } from "lucide-react";
+import { Check, CheckCheck, Clock, Forward, Ban, Loader2, Reply, Pin } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { useMessageGestures } from "@/hooks/use-message-gestures";
+import { MESSAGE_REACTIONS } from "@/lib/message-actions";
 import { cn } from "@/lib/utils";
 import { bubbleTime } from "@/lib/time";
 import { previewText } from "@/lib/conversations";
@@ -17,6 +22,8 @@ export function MessageBubble({
   onReact,
   onJumpTo,
   senderName,
+  onReply,
+  pinned = false,
 }: {
   msg: Message;
   mine: boolean;
@@ -28,7 +35,16 @@ export function MessageBubble({
   onReact: (m: Message, emoji: string) => void;
   onJumpTo: (id: string) => void;
   senderName?: string | undefined;
+  onReply?: (m: Message) => void;
+  pinned?: boolean;
 }) {
+  const [reactionsOpen, setReactionsOpen] = useState(false);
+  const gestures = useMessageGestures({
+    disabled: !!msg.deleted_at || msg.kind === "system" || tick === "pending",
+    onMenu: () => { setReactionsOpen(false); onOpenActions(msg); },
+    onReactions: () => setReactionsOpen(true),
+    onReply: () => { setReactionsOpen(false); onReply?.(msg); },
+  });
   if (msg.kind === "system") {
     return (
       <div id={`m-${msg.id}`} className="my-2 flex justify-center px-6">
@@ -46,16 +62,18 @@ export function MessageBubble({
 
   return (
     <div id={`m-${msg.id}`} className={cn("flex px-3", mine ? "justify-end" : "justify-start", counts.size ? "mb-5" : "mb-1")}>
-      <div className="relative max-w-[82%]">
-        <button
-          type="button"
-          onClick={() => !deleted && onOpenActions(msg)}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            if (!deleted) onOpenActions(msg);
-          }}
+      <div className="relative min-w-0 max-w-[82%]">
+        {gestures.offset > 0 && <span className="absolute inset-y-0 -left-9 flex items-center text-primary" aria-hidden="true"><Reply className="h-5 w-5" /></span>}
+        <Popover open={reactionsOpen && !deleted} onOpenChange={setReactionsOpen}>
+        <PopoverAnchor asChild>
+        <div
+          role="group"
+          tabIndex={deleted ? -1 : 0}
+          aria-label={mine ? "Mensagem enviada" : "Mensagem recebida"}
+          {...gestures.handlers}
+          style={{ transform: `translateX(${gestures.offset}px)` }}
           className={cn(
-            "block w-full rounded-2xl text-left shadow-sm transition active:scale-[0.99]",
+            "block w-full touch-pan-y rounded-2xl text-left shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
             media && !deleted ? "p-1" : "px-3 py-2",
             mine ? "rounded-br-md bg-bubble-out text-bubble-out-foreground" : "rounded-bl-md bg-bubble-in text-bubble-in-foreground",
           )}
@@ -71,6 +89,9 @@ export function MessageBubble({
           {replyTo && !deleted && (
             <span
               role="link"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onJumpTo(replyTo.id); } }}
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 onJumpTo(replyTo.id);
@@ -104,26 +125,33 @@ export function MessageBubble({
             </>
           )}
           <span className={cn("mt-0.5 flex items-center justify-end gap-1 text-[10.5px] opacity-70", media && !deleted && "px-2 pb-1")}>
+            {pinned && !deleted && <Pin className="h-3 w-3" aria-label="Mensagem fixada" />}
             {msg.edited_at && !deleted && <span>editada</span>}
             {bubbleTime(msg.created_at)}
             {mine && !deleted && <TickIcon tick={tick} />}
           </span>
-        </button>
+        </div>
+        </PopoverAnchor>
+        <PopoverContent side="top" sideOffset={8} collisionPadding={12} className="flex w-auto gap-0.5 rounded-full bg-surface p-1.5 shadow-card" onOpenAutoFocus={(e) => e.preventDefault()}>
+          {MESSAGE_REACTIONS.map((emoji) => <Button key={emoji} variant="ghost" size="icon" aria-label={`Reagir ${emoji}`} aria-pressed={myReaction === emoji} className="rounded-full text-2xl" onClick={() => { setReactionsOpen(false); onReact(msg, emoji); }}>{emoji}</Button>)}
+        </PopoverContent>
+        </Popover>
         {counts.size > 0 && (
           <div className={cn("absolute -bottom-4 flex gap-0.5", mine ? "right-2" : "left-2")}>
             {[...counts.entries()].map(([emoji, n]) => (
-              <button
+              <Button
+                variant="ghost"
                 key={emoji}
                 type="button"
                 onClick={() => onReact(msg, emoji)}
                 className={cn(
-                  "flex items-center gap-0.5 rounded-full border bg-surface px-1.5 py-0.5 text-xs shadow-sm",
+                  "flex h-auto items-center gap-0.5 rounded-full border bg-surface px-1.5 py-0.5 text-xs shadow-sm",
                   myReaction === emoji && "border-primary",
                 )}
               >
                 {emoji}
                 {n > 1 && <span className="text-[10px] text-muted-foreground">{n}</span>}
-              </button>
+              </Button>
             ))}
           </div>
         )}

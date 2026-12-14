@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video } from "lucide-react";
+import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video, Pin, PinOff, Info, Smile } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, useProfile, errorText, randomId, type Message } from "@/lib/zen";
@@ -19,10 +19,12 @@ import {
   sendFile,
   forwardMessage,
   markRead,
-  QUICK_REACTIONS,
 } from "@/lib/chat";
 import { blockUser, unblockUser } from "@/lib/block";
 import { ZenAvatar } from "@/components/zen/Avatar";
+import { MessageInfo } from "@/components/zen/chat/MessageInfo";
+import { messagePermissions, MESSAGE_REACTIONS } from "@/lib/message-actions";
+import { previewText } from "@/lib/conversations";
 import { MessageBubble } from "@/components/zen/chat/MessageBubble";
 import { Composer } from "@/components/zen/chat/Composer";
 import { ForwardSheet } from "@/components/zen/chat/ForwardSheet";
@@ -97,11 +99,46 @@ function ChatPage() {
   const [actionMsg, setActionMsg] = useState<Message | null>(null);
   const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
   const [deleteMsg, setDeleteMsg] = useState<Message | null>(null);
+  const [infoMsg, setInfoMsg] = useState<Message | null>(null);
+  const [reactionsOnly, setReactionsOnly] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [blockConfirm, setBlockConfirm] = useState(false);
 
   const name = other?.full_name || "Utilizador ZenChat";
-  const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
+  const { data: pins } = useQuery({
+    queryKey: ["message-pins", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("message_pins").select("message_id").eq("conversation_id", id).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const pinnedIds = new Set((pins ?? []).map((p) => p.message_id));
+  const missingIds = [...new Set([...(messages ?? []).map((m) => m.reply_to_id), ...pinnedIds, replyTo?.id].filter((mid): mid is string => !!mid && !(messages ?? []).some((m) => m.id === mid)))].sort();
+  const { data: originals } = useQuery({
+    queryKey: ["messages", id, "originals", missingIds], enabled: missingIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("messages").select("*, message_attachments(*), message_reactions(*)").eq("conversation_id", id).in("id", missingIds);
+      if (error) throw error;
+      return (data ?? []) as Message[];
+    },
+  });
+  const byId = useMemo(() => new Map([...(originals ?? []), ...(messages ?? [])].map((m) => [m.id, m])), [messages, originals]);
+  const openActions = (m: Message) => { setReactionsOnly(false); setActionMsg(m); };
+  const startReply = (m: Message) => { if (!messagePermissions(m, myId).interact) return; setEditing(null); setReplyTo(m); setActionMsg(null); };
+  const togglePin = async (m: Message) => {
+    if (pinBusy || !messagePermissions(m, myId).interact) return;
+    setPinBusy(true);
+    try {
+      const result = pinnedIds.has(m.id)
+        ? await supabase.from("message_pins").delete().eq("message_id", m.id).eq("conversation_id", id)
+        : await supabase.from("message_pins").insert({ message_id: m.id, conversation_id: id, pinned_by: myId });
+      if (result.error) throw result.error;
+      await qc.invalidateQueries({ queryKey: ["message-pins", id] });
+      setActionMsg(null);
+    } catch (error) { toast.error(errorText(error)); } finally { setPinBusy(false); }
+  };
   const visiblePending = pending.filter((p) => !byId.has(p.id));
   const status = typingIds.length ? "a escrever…" : online ? "online" : lastSeen(other?.last_seen_at);
   const nameOf = (uid: string) => (uid === myId ? "Você" : name);
@@ -192,6 +229,7 @@ function ChatPage() {
 
   const handleSendText = async (text: string) => {
     if (editing) {
+      if (!messagePermissions(editing, myId).edit) return;
       const target = editing;
       setEditing(null);
       const { error } = await supabase.from("messages").update({ body: text }).eq("id", target.id);
@@ -237,6 +275,7 @@ function ChatPage() {
   };
 
   const react = async (m: Message, emoji: string) => {
+    if (!messagePermissions(m, myId).interact) return;
     setActionMsg(null);
     const mine = m.message_reactions.find((r) => r.user_id === myId);
     const res =
@@ -250,7 +289,7 @@ function ChatPage() {
   const doDelete = async () => {
     const m = deleteMsg;
     setDeleteMsg(null);
-    if (!m) return;
+    if (!m || !messagePermissions(m, myId).delete) return;
     const { error } = await supabase.from("messages").update({ deleted_at: new Date().toISOString() }).eq("id", m.id);
     if (error) toast.error(errorText(error));
     else refresh();
@@ -287,14 +326,25 @@ function ChatPage() {
     }
   };
 
-  const jumpTo = (mid: string) => {
-    const el = document.getElementById(`m-${mid}`);
-    const parent = scroller.current;
-    if (el && parent) {
-      atBottom.current = false;
-      parent.scrollTo({ top: parent.scrollTop + el.getBoundingClientRect().top - parent.getBoundingClientRect().top - parent.clientHeight / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  const jumpTo = async (mid: string) => {
+    atBottom.current = false;
+    let el = document.getElementById(`m-${mid}`);
+    if (!el) {
+      let more = hasNextPage;
+      while (!el && more) {
+        const result = await fetchNextPage();
+        if (result.isError) { toast.error("Não foi possível carregar a mensagem original."); return; }
+        const lastPage = result.data?.pages.at(-1);
+        more = (lastPage?.length ?? 0) === 100;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        el = document.getElementById(`m-${mid}`);
+        if (result.data?.pages.some((page) => page.some((m) => m.id === mid))) break;
+      }
     }
-    el?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 900 });
+    const parent = scroller.current;
+    if (!el || !parent) { toast.info("Mensagem original indisponível."); return; }
+    parent.scrollTo({ top: parent.scrollTop + el.getBoundingClientRect().top - parent.getBoundingClientRect().top - parent.clientHeight / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 900 });
   };
 
   let lastDay = "";
@@ -341,6 +391,9 @@ function ChatPage() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {(pins ?? []).some((p) => { const m = byId.get(p.message_id); return m && !m.deleted_at; }) && <div className="flex max-h-20 flex-col overflow-y-auto border-t border-navy-foreground/10">
+          {(pins ?? []).map((p) => { const m = byId.get(p.message_id); return m && !m.deleted_at ? <Button key={p.message_id} variant="ghost" className="h-8 shrink-0 justify-start rounded-none text-xs text-navy-foreground hover:bg-navy-foreground/10" onClick={() => void jumpTo(p.message_id)}><Pin /><span className="truncate">{previewText(m.kind, m.body, false)}</span></Button> : null; })}
+        </div>}
       </header>
 
       <div className="relative min-h-0 flex-1">
@@ -378,7 +431,9 @@ function ChatPage() {
                 replyTo={reply}
                 replyName={reply ? nameOf(reply.sender_id) : ""}
                 myId={myId}
-                onOpenActions={setActionMsg}
+                onOpenActions={openActions}
+                onReply={startReply}
+                pinned={pinnedIds.has(m.id)}
                 onReact={react}
                 onJumpTo={jumpTo}
               />
@@ -434,46 +489,53 @@ function ChatPage() {
             void upload(blob, `voz-${Date.now()}.${ext}`, "audio", seconds);
           }}
           onTyping={notify}
+          onJumpTo={(mid) => void jumpTo(mid)}
         />
       )}
       </footer>
 
       <Drawer open={!!actionMsg} onOpenChange={(v) => !v && setActionMsg(null)}>
-        <DrawerContent className="mx-auto max-w-2xl">
+        <DrawerContent className="mx-auto max-w-2xl bg-surface/95 backdrop-blur-xl">
           <DrawerTitle className="sr-only">Opções da mensagem</DrawerTitle>
           {actionMsg && (
             <div className="pb-safe">
               <div className="flex justify-around px-4 py-4">
-                {QUICK_REACTIONS.map((e) => (
-                  <button key={e} type="button" onClick={() => react(actionMsg, e)} className="rounded-full p-2 text-3xl transition hover:scale-110 hover:bg-muted">
+                {MESSAGE_REACTIONS.map((e) => (
+                  <Button key={e} variant="ghost" size="icon-lg" aria-label={`Reagir ${e}`} onClick={() => void react(actionMsg, e)} className="rounded-full text-3xl motion-safe:transition motion-safe:hover:scale-110">
                     {e}
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <div className="border-t py-2">
-                <ActionItem icon={<Reply />} label="Responder" onClick={() => { setEditing(null); setReplyTo(actionMsg); setActionMsg(null); }} />
+              {!reactionsOnly && <div className="border-t py-2">
+                <ActionItem icon={<Smile />} label="Reagir" onClick={() => setReactionsOnly(true)} />
+                <ActionItem icon={<Reply />} label="Responder" onClick={() => startReply(actionMsg)} />
                 {actionMsg.kind === "text" && (
                   <ActionItem
                     icon={<Copy />}
                     label="Copiar"
                     onClick={() => {
-                      navigator.clipboard?.writeText(actionMsg.body).then(() => toast.success("Copiado"));
+                      if (!navigator.clipboard) toast.error("Não foi possível copiar neste navegador.");
+                      else void navigator.clipboard.writeText(actionMsg.body).then(() => toast.success("Copiado")).catch(() => toast.error("Não foi possível copiar a mensagem."));
                       setActionMsg(null);
                     }}
                   />
                 )}
                 <ActionItem icon={<Forward />} label="Encaminhar" onClick={() => { setForwardMsg(actionMsg); setActionMsg(null); }} />
-                {actionMsg.sender_id === myId && actionMsg.kind === "text" && (
+                {messagePermissions(actionMsg, myId).edit && (
                   <ActionItem icon={<Pencil />} label="Editar" onClick={() => { setReplyTo(null); setEditing(actionMsg); setActionMsg(null); }} />
                 )}
-                {actionMsg.sender_id === myId && (
+                <ActionItem icon={pinnedIds.has(actionMsg.id) ? <PinOff /> : <Pin />} label={pinnedIds.has(actionMsg.id) ? "Desafixar" : "Fixar"} disabled={pinBusy} onClick={() => void togglePin(actionMsg)} />
+                <ActionItem icon={<Info />} label="Informações" onClick={() => { setInfoMsg(actionMsg); setActionMsg(null); }} />
+                {messagePermissions(actionMsg, myId).delete && (
                   <ActionItem icon={<Trash2 />} label="Apagar para todos" danger onClick={() => { setDeleteMsg(actionMsg); setActionMsg(null); }} />
                 )}
-              </div>
+              </div>}
             </div>
           )}
         </DrawerContent>
       </Drawer>
+
+      <MessageInfo message={infoMsg} myId={myId} peers={peers ?? []} onClose={() => setInfoMsg(null)} />
 
       <ForwardSheet
         open={!!forwardMsg}
@@ -540,11 +602,11 @@ function DaySep({ label }: { label: string }) {
   );
 }
 
-function ActionItem({ icon, label, onClick, danger }: { icon: React.ReactNode; label: string; onClick: () => void; danger?: boolean }) {
+function ActionItem({ icon, label, onClick, danger, disabled }: { icon: React.ReactNode; label: string; onClick: () => void; danger?: boolean; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`flex w-full items-center gap-4 px-6 py-3.5 text-left text-[15px] hover:bg-muted [&_svg]:h-5 [&_svg]:w-5 ${danger ? "text-destructive" : ""}`}>
+    <Button variant="ghost" disabled={disabled} type="button" onClick={onClick} className={`flex h-auto w-full justify-start rounded-none items-center gap-4 px-6 py-3.5 text-left text-[15px] hover:bg-muted [&_svg]:h-5 [&_svg]:w-5 ${danger ? "text-destructive" : ""}`}>
       {icon}
       {label}
-    </button>
+    </Button>
   );
 }

@@ -84,29 +84,29 @@ export function useConversationLive(conversationId: string) {
   const qc = useQueryClient();
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const refreshMessages = () => {
-      qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-      // Attachments are saved right after their message; fetch once more so they appear.
-      clearTimeout(retry);
-      retry = setTimeout(() => qc.invalidateQueries({ queryKey: ["messages", conversationId] }), 1500);
+    let subscribed = false;
+    const refresh = () => {
+      void qc.invalidateQueries({ queryKey: ["messages", conversationId] });
+      void qc.invalidateQueries({ queryKey: ["message-pins", conversationId] });
+      void qc.invalidateQueries({ queryKey: ["peers", conversationId] });
+      void qc.invalidateQueries({ queryKey: ["membership", conversationId] });
+      void qc.invalidateQueries({ queryKey: ["conversations"] });
     };
+    const scheduleRefresh = () => { clearTimeout(retry); retry = setTimeout(refresh, 150); };
     const channel = supabase
-      .channel(`chat-${conversationId}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` }, refreshMessages)
-      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () =>
-        qc.invalidateQueries({ queryKey: ["messages", conversationId] }),
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "conversation_members", filter: `conversation_id=eq.${conversationId}` },
-        () => {
-          qc.invalidateQueries({ queryKey: ["peers", conversationId] });
-          qc.invalidateQueries({ queryKey: ["membership", conversationId] });
-        },
-      )
-      .subscribe();
+      .channel(`chat:${conversationId}`, { config: { private: true } })
+      .on("broadcast", { event: "changed" }, scheduleRefresh)
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") return;
+        const cached = qc.getQueryState(["messages", conversationId, "history"]);
+        if (subscribed || (cached?.fetchStatus !== "fetching" && Date.now() - (cached?.dataUpdatedAt ?? 0) > 10_000)) scheduleRefresh();
+        subscribed = true;
+      });
+    const onFocus = () => { if (document.visibilityState === "visible") scheduleRefresh(); };
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
       clearTimeout(retry);
+      document.removeEventListener("visibilitychange", onFocus);
       supabase.removeChannel(channel);
     };
   }, [conversationId, qc]);

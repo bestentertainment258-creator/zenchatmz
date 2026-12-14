@@ -50,6 +50,13 @@
       "when": 1796620921576,
       "tag": "0006_index_call_conversation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797225441353,
+      "tag": "0007_message_interactions_and_private_updates",
+      "breakpoints": true
     }
   ]
 }

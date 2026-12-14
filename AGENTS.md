@@ -37,3 +37,6 @@ use the editor.
 - Google OAuth uses the generated Lovable broker from a user click, returning to the public origin and validating the user before navigation; auth owns identity linking and signup, preventing client-side email lookups or duplicate profile creation.
 - Private calls use one app-level CallProvider with participant-scoped private doorbells and polling fallback; keep the LiveKit room mounted when minimized so navigation never interrupts media, and mint room tokens only through authenticated server functions.
 - Call presentation stays in CallOverlay/CallMedia with isolated idle and preview-position helpers; keep visual changes independent of signaling and room lifecycle to preserve live calls.
+
+- Message gestures use a single pointer recognizer with movement cancellation, preserving native vertical scrolling and media controls; message actions reuse the existing chat composer and confirmation flow.
+- Shared message pins are a separate participant-scoped table; message, attachment, reaction, pin and receipt updates use a data-free private conversation doorbell to prevent cross-chat broadcasts.

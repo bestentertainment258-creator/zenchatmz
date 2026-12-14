@@ -27,6 +27,8 @@ vi.mock("@/lib/chat", () => ({
 vi.mock("@/lib/online", () => ({ useIsOnline: () => false }));
 vi.mock("@/lib/block", () => ({ blockUser: vi.fn(), unblockUser: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert: () => Promise.resolve({ error: null }) }) } }));
+vi.mock("@/components/zen/calls/CallProvider", () => ({ useCalls: () => ({ busy: false, active: null, start: vi.fn() }) }));
+vi.mock("@/components/zen/chat/MessageInfo", () => ({ MessageInfo: () => null }));
 vi.mock("@/components/zen/Avatar", () => ({ ZenAvatar: () => null }));
 vi.mock("@/components/zen/chat/MessageBubble", () => ({ MessageBubble: () => <div /> }));
 vi.mock("@/components/zen/chat/ForwardSheet", () => ({ ForwardSheet: () => null }));
