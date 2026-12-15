@@ -28,6 +28,8 @@ vi.mock("@/lib/online", () => ({ useIsOnline: () => false }));
 vi.mock("@/lib/block", () => ({ blockUser: vi.fn(), unblockUser: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert: () => Promise.resolve({ error: null }) }) } }));
 vi.mock("@/components/zen/calls/CallProvider", () => ({ useCalls: () => ({ busy: false, active: null, start: vi.fn() }) }));
+vi.mock("@/lib/offline", () => ({ enqueueText: () => Promise.resolve(), flushTexts: () => Promise.resolve(), pendingTexts: () => Promise.resolve([]), OFFLINE_EVENT: "zen-offline-changed" }));
+vi.mock("@/components/zen/OfflineStatus", () => ({ useConnection: () => ({ online: true, syncing: false }), OfflineStatus: () => null }));
 vi.mock("@/components/zen/chat/MessageInfo", () => ({ MessageInfo: () => null }));
 vi.mock("@/components/zen/Avatar", () => ({ ZenAvatar: () => null }));
 vi.mock("@/components/zen/chat/MessageBubble", () => ({ MessageBubble: () => <div /> }));

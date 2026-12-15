@@ -40,3 +40,7 @@ use the editor.
 
 - Message gestures use a single pointer recognizer with movement cancellation, preserving native vertical scrolling and media controls; message actions reuse the existing chat composer and confirmation flow.
 - Shared message pins are a separate participant-scoped table; message, attachment, reaction, pin and receipt updates use a data-free private conversation doorbell to prevent cross-chat broadcasts.
+- Offline replicas use account-scoped IndexedDB and token-free media Cache Storage, cleared on sign-out; only the three requested sections and chat detail are offline, with root as bootstrap redirect.
+- Offline navigation uses the existing session plus a previously validated onboarded profile; all online operations still validate authentication and Cloud permissions.
+- Text outbox IDs remain stable across retries and duplicate responses are checked against the authoritative message; replay revalidates the session and never persists bearer tokens.
+- Private outbox replay runs on online/resume/open-app retries, not Workbox request queues, because Background Sync serializes bearer credentials and iOS cannot promise closed-app execution.

@@ -5,6 +5,7 @@
  * inside the Lovable editor/preview, or with ?sw=off — there it removes any stale registration.
  */
 const SW_URL = "/sw.js";
+import { offlinePath } from "./offline-rules";
 
 export function swBlockedReason(opts: { prod: boolean; inIframe: boolean; hostname: string; search: string }): string | null {
   const host = opts.hostname.toLowerCase();
@@ -49,5 +50,12 @@ export function registerAppServiceWorker() {
     void unregisterAppWorkers().catch(() => undefined);
     return;
   }
-  navigator.serviceWorker.register(SW_URL, { scope: "/" }).catch(() => undefined);
+  navigator.serviceWorker.register(SW_URL, { scope: "/" }).then(async (registration) => {
+    if (!offlinePath(window.location.pathname) && window.location.pathname !== "/") return;
+    const cache = await caches.open(`workbox-runtime-${registration.scope}`);
+    const path = window.location.pathname;
+    if (!(await cache.match(path))) await cache.add(path);
+    // The root is only a bootstrap redirect, not another offline section.
+    if (!(await cache.match("/"))) await cache.add("/");
+  }).catch(() => undefined);
 }

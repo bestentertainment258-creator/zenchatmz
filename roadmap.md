@@ -1,5 +1,13 @@
 # ZenChat roadmap
 
+## Offline in three sections
+- [x] Analyze architecture and preserve existing visual design, Cloud services and permissions
+- [x] Account-scoped IndexedDB replicas, token-free media cache, restricted published navigation cache
+- [x] Persistent text queue with stable IDs, authenticated replay and online/resume synchronization
+- [x] Cached Momentos with expiry and offline call history, preventing offline calls
+- [ ] Run cache, replay, account isolation and browser offline checks
+- [ ] Verify cold offline opening on the published Android/iOS app — needs publication and physical devices
+
 ## Advanced message interactions
 - [ ] Tap, double tap, swipe reply and long press/right-click without changing chat layout
 - [ ] Floating reactions, contextual actions, reply navigation and delivery/read information

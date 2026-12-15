@@ -1,6 +1,8 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { useEffect, useState } from "react";
+import { offlineMedia } from "./offline-media";
 
 export type Profile = Tables<"profiles">;
 export type PrivateInfo = Tables<"profile_private">;
@@ -60,17 +62,24 @@ export function useProfile(id: string | null | undefined) {
 
 /** Signed URL for a private file; cached ~50 min (links last 1 h). */
 export function useFileUrl(bucket: "avatars" | "chat-media" | "moments", path: string | null | undefined) {
-  return useQuery({
+  const { data } = useQuery({
     queryKey: ["file-url", bucket, path],
     enabled: !!path,
     staleTime: 50 * 60_000,
     gcTime: 55 * 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path!, 3600);
-      if (error) throw error;
-      return data.signedUrl;
-    },
-  }).data;
+    networkMode: "always",
+    retry: false,
+    queryFn: () => offlineMedia(bucket, path!),
+  });
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!data) { setUrl(undefined); return; }
+    if (typeof data === "string") { setUrl(data); return; }
+    const objectUrl = URL.createObjectURL(data);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [data]);
+  return url;
 }
 
 export function initials(name: string | null | undefined) {

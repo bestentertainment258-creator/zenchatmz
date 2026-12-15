@@ -22,6 +22,7 @@ import { errorText, useFileUrl, type Moment, type Profile } from "@/lib/zen";
 import { QUICK_REACTIONS } from "@/lib/chat";
 import { blockUser } from "@/lib/block";
 import { cn } from "@/lib/utils";
+import { connected } from "@/lib/offline";
 
 const IMAGE_MS = 6000;
 
@@ -69,7 +70,7 @@ export function MomentViewer({
     setProgress(0);
     setDuration(IMAGE_MS);
     setMyReaction(null);
-    if (!moment || mine) return;
+    if (!moment || mine || !connected()) return;
     supabase.rpc("record_moment_view", { p_moment: moment.id }).then(() => qc.invalidateQueries({ queryKey: ["moments"] }));
     supabase
       .from("moment_reactions")
@@ -119,6 +120,7 @@ export function MomentViewer({
   const name = mine ? "O meu Momento" : author?.full_name || "Utilizador ZenChat";
 
   const react = async (emoji: string) => {
+    if (!connected()) { toast.info("Ligue-se à internet para reagir ao Momento."); return; }
     const same = myReaction === emoji;
     const res = same
       ? await supabase.from("moment_reactions").delete().eq("moment_id", moment.id).eq("user_id", myId)
@@ -132,6 +134,7 @@ export function MomentViewer({
   };
 
   const sendReply = async () => {
+    if (!connected()) { toast.info("Ligue-se à internet para responder ao Momento."); return; }
     const text = reply.trim();
     if (!text) return;
     setSending(true);

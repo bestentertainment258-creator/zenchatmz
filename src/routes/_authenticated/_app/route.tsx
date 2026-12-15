@@ -6,6 +6,8 @@ import { OnlineProvider } from "@/lib/online";
 import { applyTheme, type ThemeId } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { CallProvider } from "@/components/zen/calls/CallProvider";
+import { OfflineStatus } from "@/components/zen/OfflineStatus";
+import { offlinePath } from "@/lib/offline-rules";
 
 export const Route = createFileRoute("/_authenticated/_app")({
   beforeLoad: async ({ context }) => {
@@ -38,6 +40,7 @@ function AppLayout() {
       <CallProvider userId={me.user.id}>
       <div className={cn("mx-auto flex max-w-2xl flex-col bg-background md:border-x", inChat ? "h-dvh overflow-hidden" : "min-h-dvh")}>
         <main className={cn("min-h-0 flex-1", !inChat && "pb-24")}>
+          {!inChat && offlinePath(location.pathname) && <OfflineStatus />}
           <Outlet />
         </main>
         {!inChat && (

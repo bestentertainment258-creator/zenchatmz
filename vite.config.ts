@@ -29,22 +29,23 @@ export default defineConfig({
         outDir: "dist/client", // client build output (served at the site root)
         workbox: {
           navigateFallback: null,
-          // Keep the install light on mobile data: only CSS is precached, scripts are cached as they load.
-          globPatterns: ["assets/*.css"],
+          // Precache route chunks too: loaded offline HTML must be able to start the app.
+          globPatterns: ["assets/*.{css,js}"],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
             {
               // Hashed build files never change, so a cached copy is always correct.
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+-[\w-]+\.(js|css)$/.test(url.pathname),
               handler: "CacheFirst",
               options: { cacheName: "zen-assets", expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 } },
             },
             {
-              urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+              urlPattern: ({ request, url }) => request.mode === "navigate" && (url.pathname === "/" || ["/conversas", "/momentos", "/chamadas"].includes(url.pathname) || /^\/conversa\/[^/]+$/.test(url.pathname)),
               handler: "NetworkFirst",
-              options: { cacheName: "zen-pages", networkTimeoutSeconds: 4, expiration: { maxEntries: 20 } },
+              options: { networkTimeoutSeconds: 4 },
             },
           ],
         },

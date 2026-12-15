@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Pencil, Plus, CircleDot } from "lucide-react";
 import { useMe, useFileUrl, type Moment } from "@/lib/zen";
@@ -10,6 +10,8 @@ import { EmptyState, HeaderIconButton, PageHeader } from "@/components/zen/PageH
 import { MomentViewer } from "@/components/zen/moments/MomentViewer";
 import { MomentComposer } from "@/components/zen/moments/MomentComposer";
 import { cn } from "@/lib/utils";
+import { activeMoment } from "@/lib/offline-rules";
+import { useConnection } from "@/components/zen/OfflineStatus";
 
 export const Route = createFileRoute("/_authenticated/_app/momentos")({
   head: () => ({ meta: [{ title: "Momentos — ZenChat" }, { name: "description", content: "Momentos de todos no ZenChat, durante 24 horas." }, { property: "og:title", content: "Momentos — ZenChat" }, { property: "og:description", content: "Momentos de todos no ZenChat, durante 24 horas." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -28,10 +30,14 @@ function MomentsPage() {
   useMomentsLive();
   const [viewing, setViewing] = useState<Viewing | null>(null);
   const [composer, setComposer] = useState<"text" | "media" | null>(null);
+  const connection = useConnection();
+  const [now, setNow] = useState(0);
+  useEffect(() => { setNow(Date.now()); const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
 
-  const mine = data?.mine ?? [];
-  const unseen = (data?.others ?? []).filter((g) => !g.allSeen);
-  const seen = (data?.others ?? []).filter((g) => g.allSeen);
+  const mine = (data?.mine ?? []).filter((m) => activeMoment(m, now));
+  const groups = (data?.others ?? []).map((g) => ({ ...g, moments: g.moments.filter((m) => activeMoment(m, now)) })).filter((g) => g.moments.length > 0);
+  const unseen = groups.filter((g) => !g.allSeen);
+  const seen = groups.filter((g) => g.allSeen);
   const order = [...unseen, ...seen];
 
   const open = (g: AuthorGroup) => {
@@ -106,7 +112,7 @@ function MomentsPage() {
           )}
         </button>
 
-        {isLoading ? (
+        {isLoading && connection.online ? (
           <div className="space-y-3 px-5 py-4">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex items-center gap-4">
@@ -118,7 +124,7 @@ function MomentsPage() {
         ) : order.length === 0 ? (
           <EmptyState
             icon={<CircleDot />}
-            title="Ainda sem Momentos"
+             title={connection.online ? "Ainda sem Momentos" : "Sem Momentos guardados"}
             text="Quando alguém no ZenChat partilhar um Momento, aparece aqui durante 24 horas."
           />
         ) : (

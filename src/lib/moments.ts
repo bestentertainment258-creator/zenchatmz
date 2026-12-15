@@ -2,6 +2,8 @@ import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Moment, Profile } from "./zen";
+import { connected, cachedValue } from "./offline";
+import { activeMoment } from "./offline-rules";
 
 export const MOMENT_BACKGROUNDS: { id: string; css: string }[] = [
   { id: "roxo", css: "linear-gradient(135deg,#7025F5,#087BF5)" },
@@ -35,7 +37,12 @@ export const momentsQuery = (myId: string | undefined) =>
   queryOptions({
     queryKey: ["moments", myId],
     enabled: !!myId,
+    networkMode: "always",
     queryFn: async (): Promise<MomentsFeed> => {
+      if (!connected()) {
+        const saved = await cachedValue<MomentsFeed>(["moments", myId], { mine: [], others: [], seen: new Set(), viewCounts: new Map() });
+        return { ...saved, mine: saved.mine.filter((m) => activeMoment(m)), others: saved.others.map((g) => ({ ...g, moments: g.moments.filter((m) => activeMoment(m)) })).filter((g) => g.moments.length > 0) };
+      }
       const nowIso = new Date().toISOString();
       const { data, error } = await supabase.from("moments").select("*").gt("expires_at", nowIso).order("created_at", { ascending: true });
       if (error) throw error;

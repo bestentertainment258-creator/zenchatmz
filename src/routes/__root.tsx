@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { INSTALL_BOOT_SCRIPT } from "@/lib/install";
 import { registerAppServiceWorker } from "@/lib/sw-register";
+import { restoreOffline, trackOffline, forgetOffline } from "@/lib/offline";
 
 function NotFoundComponent() {
   return (
@@ -73,6 +74,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ context }) => restoreOffline(context.queryClient),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -134,6 +136,8 @@ function RootComponent() {
     registerAppServiceWorker();
   }, []);
 
+  useEffect(() => trackOffline(queryClient), [queryClient]);
+
   useEffect(() => {
     const preventZoom = (event: Event) => event.preventDefault();
     const preventPinch = (event: TouchEvent) => {
@@ -157,6 +161,7 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_OUT") { queryClient.clear(); void forgetOffline(); }
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

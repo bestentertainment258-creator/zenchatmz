@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/_app/chamadas")({
   loader: ({ context }) => context.queryClient.ensureQueryData(callHistoryQuery(context.user.id)),
   head: () => ({ meta: [{ title: "Chamadas — ZenChat" }, { name: "description", content: "Chamadas de voz e vídeo no ZenChat." }, { property: "og:title", content: "Chamadas — ZenChat" }, { property: "og:description", content: "Chamadas de voz e vídeo no ZenChat." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CallsPage,
+  errorComponent: () => <p className="p-6 text-sm text-muted-foreground">Não foi possível carregar o histórico de chamadas.</p>,
+  notFoundComponent: () => <p className="p-6 text-sm text-muted-foreground">Histórico indisponível.</p>,
 });
 
 function CallsPage() {

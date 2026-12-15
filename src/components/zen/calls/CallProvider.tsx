@@ -9,6 +9,7 @@ import type { CallKind } from "@/lib/call-rules";
 import { checkCallPermissions } from "@/lib/call-controls";
 import { errorText } from "@/lib/zen";
 import { CallOverlay } from "./CallOverlay";
+import { connected } from "@/lib/offline";
 
 interface Controls {
   active: boolean;
@@ -78,6 +79,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     finally { locked.current = false; setBusy(false); }
   };
   const start = async (conversationId: string, kind: CallKind) => {
+    if (!connected()) { toast.info("É necessária uma ligação à internet para realizar chamadas."); return; }
     if (call) { toast.info("Já está numa chamada."); return; }
     await run(async () => {
       await checkCallPermissions(kind === "video");

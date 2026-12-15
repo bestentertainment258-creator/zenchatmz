@@ -34,6 +34,8 @@ import { useChatViewport } from "@/hooks/use-chat-viewport";
 import { isAtChatBottom, shouldFollowMessages } from "@/lib/chat-scroll";
 import { useCalls } from "@/components/zen/calls/CallProvider";
 import { canStartPrivateCall } from "@/lib/call-controls";
+import { OfflineStatus, useConnection } from "@/components/zen/OfflineStatus";
+import { enqueueText, flushTexts, pendingTexts, OFFLINE_EVENT } from "@/lib/offline";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
   DropdownMenu,
@@ -63,6 +65,7 @@ interface Pending {
   body: string;
   created_at: string;
   reply_to_id: string | null;
+  failure?: string;
 }
 
 function ChatPage() {
@@ -72,6 +75,7 @@ function ChatPage() {
   const myId = me?.user.id ?? "";
   const viewportRef = useChatViewport();
   const calls = useCalls();
+  const connection = useConnection();
 
   const { data: members } = useQuery({
     queryKey: ["conv-members", id],
@@ -93,6 +97,12 @@ function ChatPage() {
   useConversationLive(id);
 
   const [pending, setPending] = useState<Pending[]>([]);
+  useEffect(() => {
+    let disposed = false;
+    const load = () => { void pendingTexts(myId).then((rows) => { if (!disposed) setPending(rows.filter((m) => m.conversation_id === id)); }); };
+    load(); window.addEventListener(OFFLINE_EVENT, load);
+    return () => { disposed = true; window.removeEventListener(OFFLINE_EVENT, load); };
+  }, [myId, id]);
   const [uploads, setUploads] = useState(0);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -140,13 +150,13 @@ function ChatPage() {
     } catch (error) { toast.error(errorText(error)); } finally { setPinBusy(false); }
   };
   const visiblePending = pending.filter((p) => !byId.has(p.id));
-  const status = typingIds.length ? "a escrever…" : online ? "online" : lastSeen(other?.last_seen_at);
+  const status = !connection.online ? "Offline" : typingIds.length ? "a escrever…" : online ? "online" : lastSeen(other?.last_seen_at);
   const nameOf = (uid: string) => (uid === myId ? "Você" : name);
 
   // Mark as read while the chat is open.
   const count = messages?.length ?? 0;
   useEffect(() => {
-    if (!myId) return;
+    if (!myId || !connection.online) return;
     const run = () => {
       if (document.visibilityState !== "visible") return;
       markRead(id, myId).then(() => qc.invalidateQueries({ queryKey: ["conversations"] }));
@@ -154,7 +164,7 @@ function ChatPage() {
     run();
     document.addEventListener("visibilitychange", run);
     return () => document.removeEventListener("visibilitychange", run);
-  }, [id, myId, count, qc]);
+  }, [id, myId, count, qc, connection.online]);
 
   // Track the position before new content changes the scroll height.
   const scroller = useRef<HTMLDivElement>(null);
@@ -229,6 +239,7 @@ function ChatPage() {
 
   const handleSendText = async (text: string) => {
     if (editing) {
+      if (!connection.online) throw new Error("Ligue-se à internet para editar mensagens.");
       if (!messagePermissions(editing, myId).edit) return;
       const target = editing;
       setEditing(null);
@@ -242,22 +253,14 @@ function ChatPage() {
     }
     const p: Pending = { id: randomId(), body: text, created_at: new Date().toISOString(), reply_to_id: replyTo?.id ?? null };
     forceBottom.current = true;
-    setPending((x) => [...x, p]);
+    await enqueueText({ ...p, account: myId, conversation_id: id });
+    setPending((x) => x.some((m) => m.id === p.id) ? x : [...x, p]);
     setReplyTo(null);
-    const { error } = await supabase
-      .from("messages")
-      .insert({ id: p.id, conversation_id: id, sender_id: myId, kind: "text", body: text, reply_to_id: p.reply_to_id });
-    if (error) {
-      setPending((x) => x.filter((y) => y.id !== p.id));
-      toast.error(error.code === "42501" ? "Não é possível enviar mensagens nesta conversa." : errorText(error));
-      throw error;
-    }
-    await qc.invalidateQueries({ queryKey: ["messages", id] });
-    setPending((x) => x.filter((y) => y.id !== p.id));
-    qc.invalidateQueries({ queryKey: ["conversations"] });
+    void flushTexts(qc).catch(() => undefined);
   };
 
   const upload = async (file: Blob, fileName: string, kind: ReturnType<typeof kindForFile>, durationSeconds?: number) => {
+    if (!connection.online) { toast.info("Ligue-se à internet para enviar ficheiros. Pode enviar texto offline."); return; }
     forceBottom.current = true;
     setUploads((n) => n + 1);
     const reply = replyTo?.id ?? null;
@@ -407,7 +410,9 @@ function ChatPage() {
       }} className="h-full overflow-y-auto overscroll-contain py-3">
         <div ref={contentRef}>
         {hasNextPage && <div className="flex justify-center pb-2"><Button variant="ghost" size="sm" disabled={isFetchingNextPage} onClick={loadOlder}>{isFetchingNextPage ? <Loader2 className="animate-spin" /> : isFetchNextPageError ? "Tentar carregar novamente" : "Mensagens anteriores"}</Button></div>}
-        {isLoading ? (
+        <OfflineStatus />
+        {!connection.online && !count && !visiblePending.length && <p className="p-4 text-center text-sm text-muted-foreground">Sem mensagens guardadas neste dispositivo.</p>}
+        {isLoading && connection.online ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
@@ -444,7 +449,7 @@ function ChatPage() {
           const reply = p.reply_to_id ? byId.get(p.reply_to_id) : undefined;
           const fake = { id: p.id, body: p.body, created_at: p.created_at, kind: "text", sender_id: myId, conversation_id: id, deleted_at: null, edited_at: null, forwarded: false, reply_to_id: p.reply_to_id, message_attachments: [], message_reactions: [] } satisfies Message;
           return (
-            <MessageBubble key={p.id} msg={fake} mine tick="pending" replyTo={reply} replyName={reply ? nameOf(reply.sender_id) : ""} myId={myId} onOpenActions={() => undefined} onReact={() => undefined} onJumpTo={jumpTo} />
+            <div key={p.id}><MessageBubble msg={fake} mine tick="pending" replyTo={reply} replyName={reply ? nameOf(reply.sender_id) : ""} myId={myId} onOpenActions={() => undefined} onReact={() => undefined} onJumpTo={jumpTo} />{p.failure && <p role="alert" className="px-4 text-right text-xs text-destructive">{p.failure}</p>}</div>
           );
         })}
         {uploads > 0 && (
