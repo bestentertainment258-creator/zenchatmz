@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video, Pin, PinOff, Info, Smile } from "lucide-react";
+import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video, Pin, PinOff, Info, Smile, Images, Clock3, FileText, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useMe, useProfile, errorText, randomId, type Message } from "@/lib/zen";
+import { useMe, useProfile, errorText, randomId, useFileUrl, type Message } from "@/lib/zen";
 import { useIsOnline } from "@/lib/online";
 import { dayLabel, lastSeen } from "@/lib/time";
 import {
@@ -88,7 +88,16 @@ function ChatPage() {
   const otherId = members?.find((u) => u !== myId) ?? null;
   const { data: other } = useProfile(otherId);
   const { data: history, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = useInfiniteQuery(historyQuery(id));
-  const messages = useMemo(() => history?.pages.flat().reverse(), [history]);
+  const messages = useMemo(() => (history?.pages.flat().reverse() ?? []).filter((m) => !(m as Message & { expires_at?: string | null }).expires_at || new Date((m as Message & { expires_at?: string | null }).expires_at!).getTime() > Date.now()), [history]);
+  const { data: galleryMessages = [] } = useQuery({
+    queryKey: ["chat-gallery", id],
+    enabled: galleryOpen,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("messages").select("*, message_attachments(*)").eq("conversation_id", id).in("kind", ["image", "video", "file"]).is("deleted_at", null).order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      return (data ?? []) as Message[];
+    },
+  });
   const { data: peers } = useQuery(peersQuery(id));
   const { data: membership } = useQuery(membershipQuery(id, me?.user.id));
   const { data: blockedByMe } = useQuery(blockedByMeQuery(otherId));
@@ -113,6 +122,7 @@ function ChatPage() {
   const [reactionsOnly, setReactionsOnly] = useState(false);
   const [pinBusy, setPinBusy] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [blockConfirm, setBlockConfirm] = useState(false);
 
   const name = other?.full_name || "Utilizador ZenChat";
@@ -298,7 +308,7 @@ function ChatPage() {
     else refresh();
   };
 
-  const setMembership = async (patch: { muted?: boolean; archived?: boolean }, okText: string) => {
+  const setMembership = async (patch: { muted?: boolean; archived?: boolean; disappearing_after?: number }, okText: string) => {
     const { error } = await supabase.from("conversation_members").update(patch).eq("conversation_id", id).eq("user_id", myId);
     if (error) {
       toast.error(errorText(error));
@@ -376,6 +386,22 @@ function ChatPage() {
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
                 <User /> Ver perfil
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setGalleryOpen(true)}>
+                <Images /> Mídia, links e documentos
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 0 } as never, "Mensagens temporárias desativadas")}>
+                <Clock3 /> Mensagens temporárias: desativadas
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 86400 } as never, "Mensagens temporárias: 24 horas")}>
+                <Clock3 /> Apagar após 24 horas
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 604800 } as never, "Mensagens temporárias: 7 dias")}>
+                <Clock3 /> Apagar após 7 dias
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 7776000 } as never, "Mensagens temporárias: 90 dias")}>
+                <Clock3 /> Apagar após 90 dias
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setMembership({ muted: !membership?.muted }, membership?.muted ? "Notificações reativadas" : "Conversa silenciada")}>
                 {membership?.muted ? <Bell /> : <BellOff />} {membership?.muted ? "Reativar som" : "Silenciar"}
@@ -559,6 +585,18 @@ function ChatPage() {
         }}
       />
 
+      <Drawer open={galleryOpen} onOpenChange={setGalleryOpen}>
+        <DrawerContent className="mx-auto max-h-[88dvh] max-w-2xl overflow-hidden">
+          <div className="flex items-center justify-between px-5 pb-3">
+            <div><DrawerTitle className="text-lg">Mídia, links e documentos</DrawerTitle><p className="text-xs text-muted-foreground">Ficheiros partilhados nesta conversa</p></div>
+            <Button variant="ghost" size="icon" aria-label="Fechar" onClick={() => setGalleryOpen(false)}><X /></Button>
+          </div>
+          <div className="min-h-0 overflow-y-auto px-4 pb-safe">
+            {!galleryMessages.length ? <p className="py-10 text-center text-sm text-muted-foreground">Ainda não existem fotografias, vídeos ou documentos partilhados.</p> : galleryMessages.flatMap((m) => m.message_attachments.map((a) => <GalleryItem key={a.id} attachment={a} kind={m.kind} />))}
+          </div>
+        </DrawerContent>
+      </Drawer>
+
       <UserProfileSheet
         open={profileOpen}
         onOpenChange={setProfileOpen}
@@ -597,6 +635,14 @@ function ChatPage() {
       </AlertDialog>
     </div>
   );
+}
+
+function GalleryItem({ attachment, kind }: { attachment: Message["message_attachments"][number]; kind: string }) {
+  const url = useFileUrl("chat-media", attachment.storage_path);
+  return <a href={url ?? undefined} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-b py-3 last:border-0">
+    {kind === "image" && url ? <img src={url} alt={attachment.file_name} className="h-14 w-14 rounded-xl object-cover" /> : <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">{kind === "video" ? <Video /> : <FileText />}</span>}
+    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{attachment.file_name || (kind === "image" ? "Fotografia" : kind === "video" ? "Vídeo" : "Documento")}</span><span className="text-xs text-muted-foreground">{kind === "image" ? "Fotografia" : kind === "video" ? "Vídeo" : "Documento"}</span></span>
+  </a>;
 }
 
 function DaySep({ label }: { label: string }) {
