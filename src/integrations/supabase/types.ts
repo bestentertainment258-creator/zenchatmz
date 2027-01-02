@@ -120,7 +120,6 @@ export type Database = {
         Row: {
           archived: boolean
           conversation_id: string
-          disappearing_after: number
           joined_at: string
           last_delivered_at: string
           last_read_at: string
@@ -132,7 +131,6 @@ export type Database = {
         Insert: {
           archived?: boolean
           conversation_id: string
-          disappearing_after?: number
           joined_at?: string
           last_delivered_at?: string
           last_read_at?: string
@@ -349,7 +347,6 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           edited_at: string | null
-          expires_at: string | null
           forwarded: boolean
           id: string
           kind: string
@@ -363,7 +360,6 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           edited_at?: string | null
-          expires_at?: string | null
           forwarded?: boolean
           id?: string
           kind?: string
