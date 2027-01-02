@@ -12,6 +12,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Palette,
   ShieldCheck,
   Trash2,
@@ -143,6 +144,14 @@ function SettingsPage() {
           <Row icon={<Languages />} label="Idioma" text="Português" onClick={() => setPanel("idioma")} />
           <Row icon={<HardDrive />} label="Armazenamento" onClick={() => setPanel("armazenamento")} />
           <Row icon={<HelpCircle />} label="Ajuda" onClick={() => setPanel("ajuda")} />
+          <Row
+            icon={<Mail />}
+            label="Suporte"
+            text="Contacte a equipa ZenChat por email"
+            onClick={() => {
+              window.location.href = "mailto:chat100mz@gmail.com?subject=" + encodeURIComponent("Suporte ZenChat");
+            }}
+          />
         </Section>
 
         <Section title="Sessão">
