@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video, Pin, PinOff, Info, Smile, Images, Clock3, FileText, X } from "lucide-react";
+import { ChevronLeft, MoreVertical, Reply, Copy, Forward, Pencil, Trash2, Loader2, BellOff, Bell, Archive, ArchiveRestore, Ban, ShieldCheck, User, ChevronDown, Phone, Video, Pin, PinOff, Info, Smile, Images, FileText, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, useProfile, errorText, randomId, useFileUrl, type Message } from "@/lib/zen";
@@ -308,7 +308,7 @@ function ChatPage() {
     else refresh();
   };
 
-  const setMembership = async (patch: { muted?: boolean; archived?: boolean; disappearing_after?: number }, okText: string) => {
+  const setMembership = async (patch: { muted?: boolean; archived?: boolean }, okText: string) => {
     const { error } = await supabase.from("conversation_members").update(patch).eq("conversation_id", id).eq("user_id", myId);
     if (error) {
       toast.error(errorText(error));
@@ -389,19 +389,6 @@ function ChatPage() {
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setGalleryOpen(true)}>
                 <Images /> Mídia, links e documentos
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 0 } as never, "Mensagens temporárias desativadas")}>
-                <Clock3 /> Mensagens temporárias: desativadas
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 86400 } as never, "Mensagens temporárias: 24 horas")}>
-                <Clock3 /> Apagar após 24 horas
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 604800 } as never, "Mensagens temporárias: 7 dias")}>
-                <Clock3 /> Apagar após 7 dias
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void setMembership({ disappearing_after: 7776000 } as never, "Mensagens temporárias: 90 dias")}>
-                <Clock3 /> Apagar após 90 dias
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setMembership({ muted: !membership?.muted }, membership?.muted ? "Notificações reativadas" : "Conversa silenciada")}>
                 {membership?.muted ? <Bell /> : <BellOff />} {membership?.muted ? "Reativar som" : "Silenciar"}
